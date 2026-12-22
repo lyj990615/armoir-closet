@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-accent="indigo">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ARMOIR 简橱 · Private Wardrobe Archive</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg viewBox='0 0 64 64' xmlns='http://www.w3.org/2000/svg' fill='none'%3E%3Crect width='64' height='64' rx='14' fill='%2323436B'/%3E%3Cpath d='M14 14 L29 18 V46 L14 50 Z' stroke='%23FFFFFF' stroke-width='2'/%3E%3Cpath d='M50 14 L35 18 V46 L50 50 Z' stroke='%23FFFFFF' stroke-width='2'/%3E%3Cline x1='25' y1='29' x2='25' y2='35' stroke='%23FFFFFF' stroke-width='2' stroke-linecap='round'/%3E%3Cline x1='39' y1='29' x2='39' y2='35' stroke='%23FFFFFF' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&family=Noto+Serif+SC:wght@500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="stage">
+    <div class="phone-shell" id="app-shell">
+      <!-- Archival Cotton-Paper Grain Texture Overlay -->
+      <div class="paper-grain" aria-hidden="true"></div>
+
+      <!-- Understated Editorial Folio Strip -->
+      <div class="proto-strip">
+        <span class="mono folio-brand">
+          <svg class="folio-door-icon" viewBox="0 0 64 64" width="14" height="14" xmlns="http://www.w3.org/2000/svg" fill="none" aria-hidden="true">
+            <rect width="64" height="64" rx="14" fill="currentColor"/>
+            <path d="M14 14 L29 18 V46 L14 50 Z" stroke="#FFFFFF" stroke-width="2.6"/>
+            <path d="M50 14 L35 18 V46 L50 50 Z" stroke="#FFFFFF" stroke-width="2.6"/>
+            <line x1="25" y1="29" x2="25" y2="35" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
+            <line x1="39" y1="29" x2="39" y2="35" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
+          </svg>
+          ARMOIR · 简橱
+        </span>
+        <span class="proto-strip-tag mono">ARCHIVE 01</span>
+      </div>
+
+      <!-- Relative App Body Wrapper (eliminates hardcoded top: 30px) -->
+      <div class="app-body">
+      <!-- STAGE 1: CLOSED WARDROBE ENTRANCE DOORS -->
+      <div class="wardrobe-door-stage" id="wardrobe-door-stage" aria-label="衣柜封面">
+        <!-- Blurred Interior Behind the Opening Doors -->
+        <div class="door-interior-backdrop">
+          <div class="door-interior-blur" id="door-interior-backdrop"></div>
+          <div class="door-interior-veil"></div>
+        </div>
+
+        <!-- True 3D Double-Sided Wardrobe Doors -->
+        <div class="wardrobe-doors-3d">
+          <div class="wardrobe-door left" id="door-left">
+            <div class="door-face front">
+              <div class="door-molding">
+                <div class="door-inner-frame"></div>
+              </div>
+              <div class="door-handle left-handle"></div>
+            </div>
+            <div class="door-face back">
+              <div class="door-back-panel"></div>
+            </div>
+          </div>
+          <div class="wardrobe-door right" id="door-right">
+            <div class="door-face front">
+              <div class="door-molding">
+                <div class="door-inner-frame"></div>
+              </div>
+              <div class="door-handle right-handle"></div>
+            </div>
+            <div class="door-face back">
+              <div class="door-back-panel"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Top Minimalist Archive Branding on Doors (Pure Calligraphy Wordmark, No Door Icon) -->
+        <div class="door-overlay-header">
+          <span class="mono door-kicker">PRIVATE WARDROBE</span>
+          <h1 class="door-brand-wrap" aria-label="Armoir">
+            <span class="armoir-wordmark hero-size" aria-hidden="true"></span>
+          </h1>
+          <div class="door-rule"></div>
+          <span class="mono door-meta" id="door-wardrobe-meta">07 ITEMS</span>
+        </div>
+
+        <!-- Center Primary Action Button (offset cleanly below handles) -->
+        <button type="button" class="open-closet-cta" id="btn-open-closet-doors">
+          <span class="cta-ring" aria-hidden="true"></span>
+          <span class="cta-main serif">打开衣橱</span>
+          <span class="cta-sub mono">OPEN WARDROBE</span>
+        </button>
+      </div>
+
+      <!-- Main Scrollable Viewport -->
+      <main class="main-viewport">
+        <!-- VIEW 1: CLOSET GALLERY -->
+        <section id="view-closet" class="tab-view active" aria-label="衣橱">
+          <header class="top-bar">
+            <div class="brand-lockup">
+              <button type="button" class="top-back-btn hidden" id="btn-back-categories" aria-label="返回衣服种类">← 种类</button>
+              <button type="button" class="top-back-btn" id="btn-close-wardrobe-doors" aria-label="关闭衣橱门">关门</button>
+              <div class="brand-title-stack">
+                <h1 class="brand-title" id="closet-header-title">
+                  <span class="armoir-wordmark bar-size" role="img" aria-label="Armoir"></span>
+                </h1>
+                <span class="brand-sub mono" id="closet-total-badge">00 ITEMS</span>
+              </div>
+            </div>
+            <div class="top-actions">
+              <button type="button" class="icon-btn" id="btn-toggle-search" title="搜索" aria-label="搜索">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7">
+                  <circle cx="11" cy="11" r="7"></circle>
+                  <path d="m20 20-3.5-3.5"></path>
+                </svg>
+              </button>
+              <button type="button" class="icon-btn" id="btn-toggle-grid" title="切换画廊列数" aria-label="切换画廊列数">
+                <span class="mono grid-label" id="grid-mode-label">2C</span>
+              </button>
+              <button type="button" class="icon-btn blueprint-toggle-btn" id="btn-toggle-blueprint" title="切换可视化衣柜格局" aria-label="切换可视化衣柜格局">
+                <span class="mono grid-label" id="blueprint-mode-label">柜图</span>
+              </button>
+              <button type="button" class="icon-btn filter-trigger" id="btn-open-filter" title="筛选与排序" aria-label="筛选与排序">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7">
+                  <path d="M4 6h16M7 12h10M10 18h4"></path>
+                </svg>
+                <span class="filter-dot hidden" id="filter-active-dot"></span>
+              </button>
+            </div>
+          </header>
+
+          <!-- Expandable Search Bar -->
+          <div class="search-bar-wrap hidden" id="search-bar-wrap">
+            <div class="search-input-box">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7">
+                <circle cx="11" cy="11" r="7"></circle>
+                <path d="m20 20-3.5-3.5"></path>
+              </svg>
+              <input type="text" id="search-input" placeholder="搜索名称、品牌、购买地点、衣橱位置、备注、#标签..." />
+              <button type="button" class="clear-search hidden" id="btn-clear-search" aria-label="清除搜索">×</button>
+            </div>
+          </div>
+
+          <!-- Category Quick Tabs -->
+          <div class="category-strip" id="category-strip" role="tablist" aria-label="品类筛选"></div>
+
+          <!-- Active Filter Summary Chips -->
+          <div class="active-filters hidden" id="active-filters"></div>
+
+          <!-- STAGE 2: BLURRED INTERIOR BACKDROP + FOREGROUND CATEGORY CARDS -->
+          <div class="categories-hub-wrap" id="closet-categories-view">
+            <div class="cat-hub-bg-layer" aria-hidden="true">
+              <div class="cat-hub-blurred-cabinet" id="cat-hub-blurred-bg"></div>
+              <div class="cat-hub-veil"></div>
+            </div>
+            <div class="cat-hub-foreground">
+              <div class="cat-hub-bar">
+                <div class="bp-space-pills" id="cat-hub-space-pills"></div>
+                <button type="button" class="bp-mini-btn accent" id="btn-cat-hub-diy">编辑内景</button>
+              </div>
+              <div class="cat-hub-caption">
+                <span class="mono" id="cat-hub-scope-kicker">CURRENT CLOSET</span>
+                <button type="button" class="cat-hub-all-link" id="btn-cat-hub-all-spaces">查看全部衣柜 →</button>
+              </div>
+              <div class="category-cards-grid" id="category-cards-grid"></div>
+            </div>
+          </div>
+
+          <!-- Gallery Grid -->
+          <div class="gallery-wrap hidden" id="closet-gallery-wrap">
+            <div class="gallery-scope-bar hidden" id="gallery-scope-bar"></div>
+            <div class="garment-grid cols-2" id="garment-grid"></div>
+            <div class="empty-state hidden" id="closet-empty">
+              <div class="empty-hangtag">
+                <span class="mono empty-no">NO. ----</span>
+                <p class="empty-title">当前条件下暂无衣物档案</p>
+                <p class="empty-desc">先拍下常穿的 5 件单品，建立你的买手店式私人衣橱。</p>
+                <button type="button" class="btn-primary" id="btn-empty-capture">+ 立即拍照录入</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Visual Closet Blueprint View (Physical Closet DIY) -->
+          <div class="blueprint-wrap hidden" id="closet-blueprint-view">
+            <div class="bp-topbar">
+              <div class="bp-space-pills" id="bp-space-pills"></div>
+              <div class="bp-top-actions">
+                <button type="button" class="bp-mini-btn" id="btn-bp-new-space">+ 新衣柜</button>
+                <button type="button" class="bp-mini-btn accent" id="btn-bp-edit-toggle">编辑格局</button>
+              </div>
+            </div>
+
+            <div class="bp-edit-toolbar hidden" id="bp-edit-toolbar">
+              <div class="bp-col-ctrl">
+                <span class="mono muted-xs">列数</span>
+                <div class="bp-col-pills" id="bp-col-pills">
+                  <button type="button" class="bp-col-pill" data-cols="1">1列</button>
+                  <button type="button" class="bp-col-pill" data-cols="2">2列</button>
+                  <button type="button" class="bp-col-pill" data-cols="3">3列</button>
+                  <button type="button" class="bp-col-pill" data-cols="4">4列</button>
+                </div>
+              </div>
+              <div class="bp-space-ops">
+                <button type="button" class="text-btn" id="btn-bp-rename-space">改名</button>
+                <button type="button" class="text-btn danger-subtle" id="btn-bp-delete-space">删此柜</button>
+              </div>
+            </div>
+
+            <div class="bp-locate-banner hidden" id="bp-locate-banner"></div>
+
+            <p class="bp-hint" id="bp-mode-hint">点击任意衣柜分区，即可查看并筛选存放其中的衣物。</p>
+
+            <div class="bp-cabinet-frame" id="bp-cabinet-grid"></div>
+          </div>
+        </section>
+
+        <!-- VIEW 2: PROFILE & ARCHIVE STATS -->
+        <section id="view-profile" class="tab-view" aria-label="我的">
+          <header class="top-bar profile-bar">
+            <div class="brand-lockup">
+              <h1 class="brand-title">ARCHIVE</h1>
+              <span class="brand-sub mono">PERSONAL INDEX</span>
+            </div>
+            <button type="button" class="text-btn mono" id="btn-reset-demo">RESET DEMO</button>
+          </header>
+
+          <div class="profile-content">
+            <!-- Pro Preview Banner (No Paywall) -->
+            <div class="pro-notice-card">
+              <div class="pro-notice-head">
+                <span class="pro-pill mono">ARMOIR Pro · PREVIEW</span>
+                <span class="mono muted-xs">全功能开放中</span>
+              </div>
+              <p class="pro-notice-text">ARMOIR 简橱初版聚焦零幻觉精准抠图、棚拍调光、空间联动衣柜与视觉工坊，订阅与定价将于公开上架阶段接入。</p>
+            </div>
+
+            <!-- Asset Summary Card (Hangtag Style) -->
+            <div class="hangtag-panel">
+              <div class="panel-head">
+                <span class="mono panel-kicker">WARDROBE LEDGER</span>
+                <span class="mono panel-date" id="ledger-date">2026.12</span>
+              </div>
+              <div class="kpi-row">
+                <div class="kpi-item">
+                  <span class="kpi-label">在柜单品</span>
+                  <strong class="kpi-value mono" id="stat-active-count">0</strong>
+                </div>
+                <div class="kpi-divider"></div>
+                <div class="kpi-item">
+                  <span class="kpi-label">总投入估算</span>
+                  <strong class="kpi-value mono" id="stat-total-value">¥0</strong>
+                </div>
+                <div class="kpi-divider"></div>
+                <div class="kpi-item">
+                  <span class="kpi-label">已归档</span>
+                  <strong class="kpi-value mono" id="stat-archived-count">0</strong>
+                </div>
+              </div>
+            </div>
+
+            <!-- Category Distribution -->
+            <div class="hangtag-panel">
+              <div class="panel-head">
+                <span class="mono panel-kicker">BY CATEGORY</span>
+                <span class="mono muted-xs">品类分布</span>
+              </div>
+              <div class="stat-bars" id="stat-category-bars"></div>
+            </div>
+
+            <!-- Closet Location Index -->
+            <div class="hangtag-panel">
+              <div class="panel-head">
+                <span class="mono panel-kicker">CLOSET BLUEPRINT</span>
+                <button type="button" class="text-btn accent-text" id="btn-open-locations">DIY 格局 →</button>
+              </div>
+              <p class="panel-hint">点击任意分区筛选衣物，或进入柜图自由拼装你的真实衣柜结构。</p>
+              <div class="location-stat-list" id="stat-location-list"></div>
+            </div>
+
+            <!-- Visual Style DIY Studio (Pro Feature) -->
+            <div class="hangtag-panel">
+              <div class="panel-head">
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <span class="mono panel-kicker">VISUAL STYLE STUDIO</span>
+                  <span class="pro-badge-xs mono">PRO</span>
+                </div>
+                <button type="button" class="text-btn accent-text" id="btn-open-style-studio">+ 自建样式</button>
+              </div>
+              <p class="panel-hint">会员可自由定制画布、卡底、强调色、边框圆角与展示字段并保存多套皮肤。</p>
+              <div class="style-list-grid" id="visual-style-list"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Minimal 3-Slot Bottom Tab Bar -->
+      <nav class="bottom-nav" aria-label="主导航">
+        <button type="button" class="nav-item active" data-tab="closet" id="nav-closet">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7">
+            <rect x="3" y="4" width="7" height="9" rx="1"></rect>
+            <rect x="14" y="4" width="7" height="6" rx="1"></rect>
+            <rect x="3" y="16" width="7" height="4" rx="1"></rect>
+            <rect x="14" y="13" width="7" height="7" rx="1"></rect>
+          </svg>
+          <span>衣橱</span>
+        </button>
+
+        <button type="button" class="nav-capture-btn" id="nav-capture" aria-label="拍照录入">
+          <span class="capture-plus">+</span>
+          <span class="capture-label">录入</span>
+        </button>
+
+        <button type="button" class="nav-item" data-tab="profile" id="nav-profile">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7">
+            <path d="M7 3h10l2 4v14H5V7l2-4Z"></path>
+            <circle cx="12" cy="8" r="1"></circle>
+            <path d="M9 13h6M9 16.5h4"></path>
+          </svg>
+          <span>我的</span>
+        </button>
+      </nav>
+      </div><!-- /.app-body -->
+
+      <!-- MODAL 1: CAPTURE & QUICK ADD -->
+      <div class="sheet-overlay hidden" id="modal-capture" aria-modal="true" role="dialog">
+        <div class="sheet-full">
+          <!-- Step 1: Camera Viewfinder -->
+          <div class="capture-step" id="capture-step-camera">
+            <div class="camera-topbar">
+              <button type="button" class="cam-btn" id="btn-close-capture">取消</button>
+              <span class="mono cam-title">3:4 FRAME · CAPTURE</span>
+              <button type="button" class="cam-btn" id="btn-toggle-flash">闪光: 关</button>
+            </div>
+
+            <div class="viewfinder-area">
+              <div class="viewfinder-frame">
+                <div class="shutter-flash" id="shutter-flash" aria-hidden="true"></div>
+                <span class="vf-corner tl"></span>
+                <span class="vf-corner tr"></span>
+                <span class="vf-corner bl"></span>
+                <span class="vf-corner br"></span>
+                <div class="vf-subject" id="vf-preview-subject"></div>
+                <p class="vf-hint">将单品完整置于框内，平铺或悬挂皆可</p>
+              </div>
+              <div class="sample-shot-switcher">
+                <span class="mono">模拟镜头实拍样张：</span>
+                <div class="sample-pills" id="sample-shot-pills"></div>
+              </div>
+            </div>
+
+            <div class="camera-controls">
+              <label class="album-pick-btn" for="album-file-input">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6">
+                  <rect x="3" y="5" width="18" height="14" rx="2"></rect>
+                  <circle cx="8.5" cy="10" r="1.5"></circle>
+                  <path d="m21 16-5-5-6 6-2-2-5 4"></path>
+                </svg>
+                <span>相册导入(≤9)</span>
+              </label>
+              <input type="file" id="album-file-input" accept="image/*" multiple class="sr-only" />
+
+              <button type="button" class="shutter-btn" id="btn-shutter" aria-label="拍照">
+                <span class="shutter-inner"></span>
+              </button>
+
+              <div class="cam-side-note mono">AI 自动识别</div>
+            </div>
+          </div>
+
+          <!-- Step 2: Confirm & AI Studio Options -->
+          <div class="capture-step hidden" id="capture-step-confirm">
+            <header class="sheet-header">
+              <button type="button" class="text-btn" id="btn-back-camera">← 重拍</button>
+              <span class="mono sheet-title" id="capture-queue-title">确认入库 (1/1)</span>
+              <button type="button" class="text-btn" id="btn-close-capture-2">关闭</button>
+            </header>
+
+            <div class="confirm-body">
+              <div class="confirm-preview-card">
+                <div class="preview-34" id="confirm-preview-box"></div>
+              </div>
+
+              <div class="studio-option-card">
+                <div class="studio-toggle-row">
+                  <div>
+                    <div class="option-title">生成 AI 电商效果图</div>
+                    <div class="option-sub">消除杂乱背景与衣架，统一棚拍光影</div>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" id="toggle-ai-studio" checked />
+                    <span class="slider"></span>
+                  </label>
+                </div>
+
+                <div class="style-selector" id="capture-style-selector">
+                  <button type="button" class="style-pill active" data-style="flat_lay">经典平铺</button>
+                  <button type="button" class="style-pill" data-style="ghost_mannequin">立体塑形</button>
+                  <button type="button" class="style-pill" data-style="true_cutout">纯净去背</button>
+                </div>
+              </div>
+
+              <div class="prefill-notice">
+                <span class="ai-tag mono">AI AUTO-FILL</span>
+                <span>入库后将自动识别品类、颜色、季节与名称，其余信息可随时补填。</span>
+              </div>
+            </div>
+
+            <div class="confirm-footer">
+              <button type="button" class="btn-outline" id="btn-save-and-fill">补充吊牌信息</button>
+              <button type="button" class="btn-outline" id="btn-save-and-next">存并拍下一件</button>
+              <button type="button" class="btn-primary" id="btn-save-quick">立即入库</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL 2: GARMENT DETAIL (PAPER HANGTAG) -->
+      <div class="sheet-overlay hidden" id="modal-detail" aria-modal="true" role="dialog">
+        <div class="sheet-full detail-sheet">
+          <header class="sheet-header detail-header">
+            <button type="button" class="text-btn" id="btn-close-detail">← 返回衣橱</button>
+            <span class="mono sheet-title" id="detail-seq-header">NO. 0001</span>
+            <button type="button" class="text-btn" id="btn-detail-edit">编辑吊牌</button>
+          </header>
+
+          <div class="detail-scroll" id="detail-scroll">
+            <!-- Top Image Canvas with Before/After Slider -->
+            <div class="detail-canvas-section">
+              <div class="detail-canvas-box" id="detail-canvas-box">
+                <!-- Rendered dynamically -->
+              </div>
+
+              <div class="detail-canvas-toolbar">
+                <div class="segmented" id="detail-view-switch">
+                  <button type="button" class="seg-btn active" data-mode="ai">AI 棚拍</button>
+                  <button type="button" class="seg-btn" data-mode="compare">对比</button>
+                  <button type="button" class="seg-btn" data-mode="original">原图</button>
+                </div>
+                <button type="button" class="text-btn danger-subtle hidden" id="btn-purge-original">满意并删除原图</button>
+              </div>
+            </div>
+
+            <!-- Unified Physical Paper Hangtag Assembly -->
+            <div class="hangtag-assembly">
+              <div class="hangtag-tear-line">
+                <span class="tear-hole left"></span>
+                <span class="tear-dash"></span>
+                <span class="tear-grommet" aria-hidden="true"></span>
+                <span class="tear-dash"></span>
+                <span class="tear-hole right"></span>
+              </div>
+
+              <!-- Paper Hangtag Info Card -->
+              <div class="hangtag-card" id="detail-hangtag-card">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL 3: EDIT / SUPPLEMENT HANGTAG FORM -->
+      <div class="sheet-overlay hidden" id="modal-edit" aria-modal="true" role="dialog">
+        <div class="sheet-full">
+          <header class="sheet-header">
+            <button type="button" class="text-btn" id="btn-cancel-edit">取消</button>
+            <span class="mono sheet-title" id="edit-modal-title">编辑吊牌档案</span>
+            <button type="button" class="text-btn accent-text strong" id="btn-submit-edit">保存</button>
+          </header>
+
+          <form class="edit-form-body" id="edit-form">
+            <div class="form-group">
+              <label for="f-name">
+                单品名称
+                <span class="ai-field-badge hidden" id="badge-name">AI 识别</span>
+              </label>
+              <input type="text" id="f-name" maxlength="40" placeholder="留空将自动显示为 颜色+品类" />
+            </div>
+
+            <div class="form-group">
+              <label>
+                一级品类
+                <span class="ai-field-badge hidden" id="badge-category_l1">AI 识别</span>
+              </label>
+              <div class="pill-select" id="f-cat1-pills"></div>
+            </div>
+
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="f-cat2">
+                  二级品类
+                  <span class="ai-field-badge hidden" id="badge-category_l2">AI 识别</span>
+                </label>
+                <input type="text" id="f-cat2" maxlength="20" placeholder="如 针织衫 / 风衣" />
+              </div>
+              <div class="form-group">
+                <label for="f-size">尺码</label>
+                <input type="text" id="f-size" maxlength="16" placeholder="S / M / 46 / 38" />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>
+                主色色系
+                <span class="ai-field-badge hidden" id="badge-color_code">AI 识别</span>
+              </label>
+              <div class="color-palette" id="f-color-palette"></div>
+            </div>
+
+            <div class="form-group">
+              <label>
+                适用季节
+                <span class="ai-field-badge hidden" id="badge-seasons">AI 识别</span>
+              </label>
+              <div class="pill-select" id="f-season-pills"></div>
+            </div>
+
+            <div class="form-divider-label mono">PURCHASE & ARCHIVE</div>
+
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="f-purchased-at">购买时间</label>
+                <input type="text" id="f-purchased-at" placeholder="2026-10 或 2026-10-15" />
+                <span class="field-hint">支持只填年月或精确到日</span>
+              </div>
+              <div class="form-group">
+                <label for="f-price">价格</label>
+                <div class="price-input-wrap">
+                  <select id="f-currency" aria-label="币种">
+                    <option value="CNY">¥</option>
+                    <option value="USD">$</option>
+                    <option value="EUR">€</option>
+                    <option value="JPY">JP¥</option>
+                  </select>
+                  <input type="number" id="f-price" min="0" step="0.01" placeholder="0.00" />
+                </div>
+              </div>
+            </div>
+
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="f-purchase-location">购买地点 / 渠道</label>
+                <input type="text" id="f-purchase-location" maxlength="50" placeholder="门店 / 网店 / 买手店" />
+              </div>
+              <div class="form-group">
+                <label for="f-brand">品牌</label>
+                <input type="text" id="f-brand" maxlength="40" placeholder="选填" />
+              </div>
+            </div>
+            <div class="quick-suggest-row" id="purchase-loc-suggestions"></div>
+
+            <div class="form-group">
+              <div class="label-row">
+                <label>衣橱位置（空间 · 分区）</label>
+                <button type="button" class="text-btn accent-text" id="btn-inline-add-loc">+ 新建位置</button>
+              </div>
+              <div class="form-row-2">
+                <select id="f-loc-space" aria-label="一级空间"></select>
+                <select id="f-loc-zone" aria-label="二级分区"></select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>当前状态</label>
+              <div class="pill-select" id="f-status-pills"></div>
+            </div>
+
+            <div class="form-group">
+              <label for="f-notes">备注（最多 500 字）</label>
+              <textarea id="f-notes" rows="3" maxlength="500" placeholder="面料洗护方式、版型松紧体会、搭配记录..."></textarea>
+            </div>
+
+            <div class="form-group">
+              <label for="f-tags">自定义标签（空格或逗号分隔）</label>
+              <input type="text" id="f-tags" placeholder="#通勤 #羊绒 #显瘦" />
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- MODAL 4: FILTER & SORT DRAWER -->
+      <div class="sheet-overlay hidden" id="modal-filter" aria-modal="true" role="dialog">
+        <div class="sheet-bottom">
+          <header class="sheet-header">
+            <button type="button" class="text-btn" id="btn-reset-filter">重置</button>
+            <span class="mono sheet-title">筛选与排序</span>
+            <button type="button" class="text-btn accent-text strong" id="btn-apply-filter">应用</button>
+          </header>
+          <div class="filter-body">
+            <div class="form-group">
+              <label>排序方式</label>
+              <div class="pill-select" id="filter-sort-pills"></div>
+            </div>
+            <div class="form-group">
+              <label>衣橱位置</label>
+              <select id="filter-location-select"></select>
+            </div>
+            <div class="form-group">
+              <label>适用季节</label>
+              <div class="pill-select" id="filter-season-pills"></div>
+            </div>
+            <div class="form-group">
+              <label>颜色</label>
+              <div class="color-palette" id="filter-color-palette"></div>
+            </div>
+            <div class="form-group">
+              <label>状态</label>
+              <div class="pill-select" id="filter-status-pills"></div>
+            </div>
+            <div class="form-group">
+              <label>图片类型</label>
+              <div class="pill-select" id="filter-imgtype-pills"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL 5: QUICK LOCATION PICKER -->
+      <div class="sheet-overlay hidden" id="modal-quick-location" aria-modal="true" role="dialog">
+        <div class="sheet-bottom compact">
+          <header class="sheet-header">
+            <button type="button" class="text-btn" id="btn-close-quick-loc">取消</button>
+            <span class="mono sheet-title">快捷更改衣橱位置</span>
+            <button type="button" class="text-btn accent-text" id="btn-quick-add-loc">+ 新建</button>
+          </header>
+          <div class="quick-loc-list" id="quick-loc-list"></div>
+        </div>
+      </div>
+
+      <!-- MODAL 6: CLOSET LOCATIONS MANAGER -->
+      <div class="sheet-overlay hidden" id="modal-locations" aria-modal="true" role="dialog">
+        <div class="sheet-full">
+          <header class="sheet-header">
+            <button type="button" class="text-btn" id="btn-close-locations">← 返回</button>
+            <span class="mono sheet-title">衣橱位置管理</span>
+            <span style="width:44px"></span>
+          </header>
+          <div class="loc-manager-body">
+            <div class="loc-add-box">
+              <div class="form-row-2">
+                <input type="text" id="new-space-name" placeholder="新增一级空间，如 书房衣帽架" />
+                <button type="button" class="btn-primary small" id="btn-add-space">添加空间</button>
+              </div>
+              <div class="form-row-2" style="margin-top:8px;">
+                <select id="target-space-for-zone" aria-label="所属空间"></select>
+                <div class="inline-row">
+                  <input type="text" id="new-zone-name" placeholder="新增二级分区，如 第2层" />
+                  <button type="button" class="btn-outline small" id="btn-add-zone">添加分区</button>
+                </div>
+              </div>
+            </div>
+            <div class="loc-tree-list" id="loc-tree-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL 7: NEW PHYSICAL CLOSET (TEMPLATES) -->
+      <div class="sheet-overlay hidden" id="modal-new-closet" aria-modal="true" role="dialog">
+        <div class="sheet-bottom">
+          <header class="sheet-header">
+            <button type="button" class="text-btn" id="btn-close-new-closet">取消</button>
+            <span class="mono sheet-title">新建衣柜格局</span>
+            <button type="button" class="text-btn accent-text strong" id="btn-create-closet">创建</button>
+          </header>
+          <div class="filter-body">
+            <div class="form-group">
+              <label for="new-closet-name">衣柜 / 空间名称</label>
+              <input type="text" id="new-closet-name" maxlength="20" placeholder="例如：次卧衣柜、客厅开放挂架" />
+            </div>
+            <div class="form-group">
+              <label>选择起始格局模板</label>
+              <div class="tpl-grid" id="closet-template-grid"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL 8: ADD MODULE TO COLUMN -->
+      <div class="sheet-overlay hidden" id="modal-add-module" aria-modal="true" role="dialog">
+        <div class="sheet-bottom compact">
+          <header class="sheet-header">
+            <button type="button" class="text-btn" id="btn-close-add-module">取消</button>
+            <span class="mono sheet-title" id="add-module-title">添加衣柜模块</span>
+            <button type="button" class="text-btn accent-text strong" id="btn-confirm-add-module">添加</button>
+          </header>
+          <div class="filter-body">
+            <div class="form-group">
+              <label>选择模块类型</label>
+              <div class="mod-type-grid" id="add-module-type-grid"></div>
+            </div>
+            <div class="form-group">
+              <label for="add-module-name">分区名称</label>
+              <input type="text" id="add-module-name" maxlength="16" placeholder="例如：中长挂衣区、抽屉 3" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL 9: VISUAL STYLE DIY STUDIO (PRO) -->
+      <div class="sheet-overlay hidden" id="modal-style-studio" aria-modal="true" role="dialog">
+        <div class="sheet-full">
+          <header class="sheet-header">
+            <button type="button" class="text-btn" id="btn-close-style-studio">取消</button>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span class="mono sheet-title" id="style-studio-title">视觉样式 DIY 工坊</span>
+              <span class="pro-badge-xs mono">PRO</span>
+            </div>
+            <button type="button" class="text-btn accent-text strong" id="btn-save-style">保存并应用</button>
+          </header>
+          <div class="edit-form-body">
+            <!-- Live Preview -->
+            <div class="style-preview-stage" id="style-live-preview"></div>
+
+            <div class="form-group">
+              <label for="st-name">样式名称</label>
+              <input type="text" id="st-name" maxlength="18" placeholder="例如：我的买手店暗房" />
+            </div>
+
+            <div class="form-group">
+              <label>画布底色 (Canvas)</label>
+              <div class="color-picker-row">
+                <div class="color-preset-row" id="st-paper-presets"></div>
+                <input type="color" id="st-bg-paper" class="color-native-pick" title="自定义画布颜色" />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>单品卡底色 (Card Surface)</label>
+              <div class="color-picker-row">
+                <div class="color-preset-row" id="st-card-presets"></div>
+                <input type="color" id="st-bg-card" class="color-native-pick" title="自定义卡片底色" />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>强调色 (Accent)</label>
+              <div class="color-picker-row">
+                <div class="color-preset-row" id="st-accent-presets"></div>
+                <input type="color" id="st-accent" class="color-native-pick" title="自定义强调色" />
+              </div>
+            </div>
+
+            <div class="form-row-2">
+              <div class="form-group">
+                <label>卡片边框</label>
+                <div class="pill-select" id="st-border-pills"></div>
+              </div>
+              <div class="form-group">
+                <label>卡片圆角</label>
+                <div class="pill-select" id="st-radius-pills"></div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>画廊卡片展示字段</label>
+              <div class="field-toggle-row">
+                <label class="chk-pill"><input type="checkbox" id="st-show-seq" /> <span>档案编号 (NO.)</span></label>
+                <label class="chk-pill"><input type="checkbox" id="st-show-price" /> <span>价格</span></label>
+                <label class="chk-pill"><input type="checkbox" id="st-show-loc" /> <span>衣橱位置</span></label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL 10: IN-APP EDITORIAL DIALOG (REPLACES NATIVE CONFIRM & PROMPT) -->
+      <div class="dialog-overlay hidden" id="modal-dialog" aria-modal="true" role="dialog">
+        <div class="dialog-card">
+          <div class="dialog-kicker mono" id="dialog-kicker">CONFIRMATION</div>
+          <h3 class="dialog-title serif" id="dialog-title">确认操作</h3>
+          <p class="dialog-message hidden" id="dialog-message"></p>
+
+          <div class="dialog-inputs hidden" id="dialog-inputs">
+            <div class="form-group">
+              <label for="dialog-input-1" id="dialog-label-1">输入内容</label>
+              <input type="text" id="dialog-input-1" maxlength="30" />
+            </div>
+            <div class="form-group hidden" id="dialog-group-2">
+              <label for="dialog-input-2" id="dialog-label-2">二级名称</label>
+              <input type="text" id="dialog-input-2" maxlength="30" />
+            </div>
+          </div>
+
+          <div class="dialog-actions">
+            <button type="button" class="btn-outline" id="btn-dialog-cancel">取消</button>
+            <button type="button" class="btn-primary" id="btn-dialog-confirm">确认</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Toast -->
+      <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
