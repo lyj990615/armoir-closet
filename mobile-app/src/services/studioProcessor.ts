@@ -67,10 +67,15 @@ export async function compressPhotoDataUrl(dataUrl: string, maxSide = 1200): Pro
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return dataUrl;
-  ctx.drawImage(img, 0, 0, w, h);
-  return canvas.toDataURL('image/jpeg', 0.86);
+  try {
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return dataUrl;
+    ctx.drawImage(img, 0, 0, w, h);
+    return canvas.toDataURL('image/jpeg', 0.86);
+  } finally {
+    canvas.width = 0;
+    canvas.height = 0;
+  }
 }
 
 /**
@@ -161,26 +166,31 @@ async function composeStudioFrame(cutoutDataUrl: string, addSoftShadow: boolean)
   const canvas = document.createElement('canvas');
   canvas.width = outW;
   canvas.height = outH;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return cutoutDataUrl;
+  try {
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return cutoutDataUrl;
 
-  const padX = outW * 0.1;
-  const padY = outH * 0.1;
-  const maxW = outW - padX * 2;
-  const maxH = outH - padY * 2;
-  const scale = Math.min(maxW / img.width, maxH / img.height);
-  const dw = img.width * scale;
-  const dh = img.height * scale;
-  const dx = (outW - dw) / 2;
-  const dy = (outH - dh) / 2;
+    const padX = outW * 0.1;
+    const padY = outH * 0.1;
+    const maxW = outW - padX * 2;
+    const maxH = outH - padY * 2;
+    const scale = Math.min(maxW / img.width, maxH / img.height);
+    const dw = img.width * scale;
+    const dh = img.height * scale;
+    const dx = (outW - dw) / 2;
+    const dy = (outH - dh) / 2;
 
-  if (addSoftShadow) {
-    ctx.shadowColor = 'rgba(18, 22, 27, 0.15)';
-    ctx.shadowBlur = 24;
-    ctx.shadowOffsetY = 14;
+    if (addSoftShadow) {
+      ctx.shadowColor = 'rgba(18, 22, 27, 0.15)';
+      ctx.shadowBlur = 24;
+      ctx.shadowOffsetY = 14;
+    }
+    ctx.drawImage(img, dx, dy, dw, dh);
+    return canvas.toDataURL('image/png');
+  } finally {
+    canvas.width = 0;
+    canvas.height = 0;
   }
-  ctx.drawImage(img, dx, dy, dw, dh);
-  return canvas.toDataURL('image/png');
 }
 
 async function runOfflineStudioPipeline(rawDataUrl: string, mode: StudioStyleMode): Promise<string> {
@@ -378,31 +388,38 @@ async function runOfflineStudioPipeline(rawDataUrl: string, mode: StudioStyleMod
   const out = document.createElement('canvas');
   out.width = outW;
   out.height = outH;
-  const octx = out.getContext('2d');
-  if (!octx) return work.toDataURL('image/png');
+  try {
+    const octx = out.getContext('2d');
+    if (!octx) return work.toDataURL('image/png');
 
-  if (removedTotal > 0) {
-    // Transparent PNG studio cutout with subtle architectural shadow -> blends with any user theme card color!
-    const padX = outW * 0.09;
-    const padY = outH * 0.09;
-    const fit = Math.min((outW - padX * 2) / cropW, (outH - padY * 2) / cropH);
-    const dw = cropW * fit;
-    const dh = cropH * fit;
-    const dx = (outW - dw) / 2;
-    const dy = (outH - dh) / 2;
+    if (removedTotal > 0) {
+      // Transparent PNG studio cutout with subtle architectural shadow -> blends with any user theme card color!
+      const padX = outW * 0.09;
+      const padY = outH * 0.09;
+      const fit = Math.min((outW - padX * 2) / cropW, (outH - padY * 2) / cropH);
+      const dw = cropW * fit;
+      const dh = cropH * fit;
+      const dx = (outW - dw) / 2;
+      const dy = (outH - dh) / 2;
 
-    octx.shadowColor = 'rgba(18, 22, 27, 0.14)';
-    octx.shadowBlur = 22;
-    octx.shadowOffsetY = 12;
-    octx.drawImage(work, minX, minY, cropW, cropH, dx, dy, dw, dh);
-    return out.toDataURL('image/png');
-  } else {
-    // Clean studio_light or complex background fallback: 3:4 center cover with soft edge polish
-    const fit = Math.max(outW / w, outH / h);
-    const dw = w * fit;
-    const dh = h * fit;
-    octx.drawImage(work, (outW - dw) / 2, (outH - dh) / 2, dw, dh);
-    return out.toDataURL('image/jpeg', 0.88);
+      octx.shadowColor = 'rgba(18, 22, 27, 0.14)';
+      octx.shadowBlur = 22;
+      octx.shadowOffsetY = 12;
+      octx.drawImage(work, minX, minY, cropW, cropH, dx, dy, dw, dh);
+      return out.toDataURL('image/png');
+    } else {
+      // Clean studio_light or complex background fallback: 3:4 center cover with soft edge polish
+      const fit = Math.max(outW / w, outH / h);
+      const dw = w * fit;
+      const dh = h * fit;
+      octx.drawImage(work, (outW - dw) / 2, (outH - dh) / 2, dw, dh);
+      return out.toDataURL('image/jpeg', 0.88);
+    }
+  } finally {
+    work.width = 0;
+    work.height = 0;
+    out.width = 0;
+    out.height = 0;
   }
 }
 
@@ -416,9 +433,9 @@ export async function analyzeGarmentAutoPrefill(
   settings: StudioApiSettings
 ): Promise<AutoPrefillGuess> {
   if (settings.visionEndpoint && isSafeHttpUrl(settings.visionEndpoint)) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10000);
     try {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 10000);
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
       if (settings.visionApiKey.trim()) {
         headers['Authorization'] = `Bearer ${settings.visionApiKey.trim()}`;
@@ -429,7 +446,6 @@ export async function analyzeGarmentAutoPrefill(
         body: JSON.stringify({ image: dataUrl }),
         signal: controller.signal
       });
-      clearTimeout(timer);
       if (res.ok) {
         const json = (await res.json()) as AutoPrefillGuess;
         if (json && (json.category_l1 || json.color_code || json.name)) {
@@ -438,6 +454,8 @@ export async function analyzeGarmentAutoPrefill(
       }
     } catch {
       // Fallback to offline analyzer
+    } finally {
+      clearTimeout(timer);
     }
   }
 
@@ -454,11 +472,17 @@ async function analyzeDominantColorOffline(dataUrl: string): Promise<AutoPrefill
     const canvas = document.createElement('canvas');
     canvas.width = size;
     canvas.height = size;
-    const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    if (!ctx) return { color_code: '灰', seasons: ['春', '秋'] };
+    let data: Uint8ClampedArray;
+    try {
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      if (!ctx) return { color_code: '灰', seasons: ['春', '秋'] };
 
-    ctx.drawImage(img, 0, 0, size, size);
-    const { data } = ctx.getImageData(0, 0, size, size);
+      ctx.drawImage(img, 0, 0, size, size);
+      data = ctx.getImageData(0, 0, size, size).data;
+    } finally {
+      canvas.width = 0;
+      canvas.height = 0;
+    }
 
     // Sample central 50% region (ignoring transparent studio background)
     let rSum = 0;

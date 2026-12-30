@@ -1,4 +1,5 @@
 import './styles/app.css';
+import './styles/admin.css';
 import { WardrobeRepository } from './data/db';
 import { hideSplashSafe, isNativeMobile } from './services/nativeBridge';
 import { ArmoirMobileApp } from './ui/appController';

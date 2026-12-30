@@ -8,6 +8,9 @@ on:
       - '.github/workflows/android-apk.yml'
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-android:
     runs-on: ubuntu-latest
@@ -60,3 +63,23 @@ jobs:
           name: ARMOIR-android-debug-apk
           path: mobile-app/android/app/build/outputs/apk/debug/ARMOIR-debug.apk
           retention-days: 30
+
+      - name: Publish Direct-Download APK to GitHub Release
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          APK_PATH="mobile-app/android/app/build/outputs/apk/debug/ARMOIR-debug.apk"
+          TAG="latest-apk"
+          TITLE="ARMOIR 简橱 · 最新 Android 安装包"
+          NOTES="自动构建于 commit \`${GITHUB_SHA::7}\` (${GITHUB_REF_NAME})。支持手机浏览器免登录直链下载安装 \`ARMOIR-debug.apk\`。"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --title "$TITLE" --notes "$NOTES" --latest
+            gh release upload "$TAG" "$APK_PATH" --clobber
+          else
+            gh release create "$TAG" "$APK_PATH" \
+              --target "$GITHUB_SHA" \
+              --title "$TITLE" \
+              --notes "$NOTES" \
+              --latest
+          fi

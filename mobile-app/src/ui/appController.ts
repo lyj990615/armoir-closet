@@ -55,7 +55,19 @@ import {
   compressPhotoDataUrl,
   processStudioImage
 } from '../services/studioProcessor';
+import {
+  buildCategoryBarsHtml,
+  buildCategoryDonutHtml,
+  buildSpatialGroupsHtml,
+  buildStyleLivePreviewHtml,
+  buildThemeWallHtml,
+  buildWardrobeColorDna,
+  computeCategoryStats,
+  sanitizeHexColor,
+  shortThemeLabel
+} from './adminRenderer';
 import { dismissActiveDialog, isDialogOpen, openAppDialog } from './dialogs';
+import { dismissHelpPopover, initHelpPopover, isHelpPopoverOpen } from './helpPopover';
 import { buildGarmentSvg, buildModuleIcon } from './svgArt';
 import { applyVisualStyle, isDarkHex } from './themeEngine';
 
@@ -91,6 +103,7 @@ interface UiState {
   comparePercent: number;
   editingId: string | null;
   editingDraft: Garment | null;
+  isNewCaptureEntry: boolean;
   quickLocGarmentId: string | null;
 }
 
@@ -107,6 +120,9 @@ export class ArmoirMobileApp {
   private toastTimer: number | null = null;
   private pulseTimer: number | null = null;
   private doorAnimTimer: number | null = null;
+  private captureDraftToken = 0;
+  private isSavingCapture = false;
+  private restylingGarmentIds = new Set<string>();
 
   constructor(repo: WardrobeRepository) {
     this.repo = repo;
@@ -152,10 +168,12 @@ export class ArmoirMobileApp {
       comparePercent: 52,
       editingId: null,
       editingDraft: null,
+      isNewCaptureEntry: false,
       quickLocGarmentId: null
     };
 
     this.applyActiveTheme();
+    initHelpPopover(document.getElementById('app-shell'));
     this.bindEvents();
     this.bindHardwareBackButton();
     this.switchTab('closet');
@@ -219,9 +237,11 @@ export class ArmoirMobileApp {
   // Android Hardware Back Button Navigation Stack
   private bindHardwareBackButton(): void {
     registerBackButtonHandler(() => {
+      if (isHelpPopoverOpen()) return dismissHelpPopover(true);
       if (isDialogOpen()) return dismissActiveDialog();
 
       const modals = [
+        'modal-advanced-settings',
         'modal-api-settings',
         'modal-add-module',
         'modal-new-closet',
@@ -235,8 +255,16 @@ export class ArmoirMobileApp {
       for (const id of modals) {
         const m = document.getElementById(id);
         if (m && !m.classList.contains('hidden')) {
-          if (id === 'modal-detail') this.closeDetailModal();
-          else m.classList.add('hidden');
+          if (id === 'modal-detail') {
+            this.closeDetailModal();
+          } else if (id === 'modal-edit' && this.ui.isNewCaptureEntry) {
+            this.captureDraftToken++;
+            this.ui.isNewCaptureEntry = false;
+            this.ui.editingDraft = null;
+            m.classList.add('hidden');
+          } else {
+            m.classList.add('hidden');
+          }
           return true;
         }
       }
@@ -358,7 +386,7 @@ export class ArmoirMobileApp {
       doorStage.classList.add('hidden');
       doorStage.classList.remove('opening');
       this.renderClosetViewMode(false);
-    }, 760);
+    }, 790);
   }
 
   private closeWardrobeDoors(): void {
@@ -381,7 +409,7 @@ export class ArmoirMobileApp {
       this.ui.doorsAnimating = false;
       this.ui.closetViewMode = 'doors';
       this.renderClosetViewMode(false);
-    }, 760);
+    }, 790);
   }
 
   private renderBlurredInteriorInto(targetId: string, space?: ClosetSpace): void {
@@ -402,7 +430,7 @@ export class ArmoirMobileApp {
     el('cat-hub-space-pills').innerHTML = this.state.spaces
       .map(
         (sp) =>
-          `<button type="button" class="bp-space-pill ${sp.id === this.ui.bpSpaceId ? 'active' : ''}" data-hub-space="${sp.id}">${escapeHtml(sp.name)}</button>`
+          `<button type="button" class="bp-space-pill ${sp.id === this.ui.bpSpaceId ? 'active' : ''}" data-hub-space="${escapeHtml(sp.id)}">${escapeHtml(sp.name)}</button>`
       )
       .join('');
 
@@ -442,7 +470,7 @@ export class ArmoirMobileApp {
         const animStyle = animateIn ? `style="animation-delay:${Math.min(idx * 50, 340)}ms"` : '';
         const idxLabel = String(idx + 1).padStart(2, '0');
         return `
-          <button type="button" class="cat-hub-card ${animateIn ? 'animate-in' : ''}" ${animStyle} data-enter-category="${cat.key}">
+          <button type="button" class="cat-hub-card ${animateIn ? 'animate-in' : ''}" ${animStyle} data-enter-category="${escapeHtml(cat.key)}">
             <div class="cat-card-head">
               <span class="cat-card-en mono">${idxLabel} · ${escapeHtml(cat.en)}</span>
               <span class="cat-card-title serif">${escapeHtml(cat.label)}</span>
@@ -480,7 +508,9 @@ export class ArmoirMobileApp {
         </button>`;
     }
 
-    el('category-cards-grid').innerHTML = cardsHtml;
+    const catGrid = el('category-cards-grid');
+    catGrid.innerHTML = cardsHtml;
+    this.hydrateLazyImages(catGrid);
   }
 
   // Stage 3: Garment Gallery & Scope Bar
@@ -498,7 +528,7 @@ export class ArmoirMobileApp {
   private renderCategoryTabs(): void {
     el('category-strip').innerHTML = CATEGORIES.map(
       (cat) =>
-        `<button type="button" class="cat-tab ${this.ui.category === cat.key ? 'active' : ''}" data-cat="${cat.key}">${escapeHtml(cat.label)}</button>`
+        `<button type="button" class="cat-tab ${this.ui.category === cat.key ? 'active' : ''}" data-cat="${escapeHtml(cat.key)}">${escapeHtml(cat.label)}</button>`
     ).join('');
   }
 
@@ -568,17 +598,38 @@ export class ArmoirMobileApp {
       .join('');
   }
 
+  private hydrateLazyImages(container: HTMLElement | null): void {
+    if (!container) return;
+    const nodes = container.querySelectorAll<HTMLImageElement>('img[data-lazy-img]');
+    nodes.forEach((img) => {
+      const imageId = img.dataset.lazyImg;
+      if (!imageId) return;
+      const preferThumb = img.dataset.lazyThumb !== '0';
+      const isStudio = img.dataset.lazyStudio === '1';
+      img.removeAttribute('data-lazy-img');
+
+      void this.repo.resolveImage(imageId, preferThumb).then((dataUrl) => {
+        if (!dataUrl || !img.isConnected) return;
+        img.src = dataUrl;
+        img.classList.remove('lazy-loading');
+        if (isStudio && dataUrl.startsWith('data:image/png')) {
+          img.classList.add('studio-cutout');
+        }
+      });
+    });
+  }
+
   private renderGarmentVisual(g: Garment, forceRaw: boolean): string {
     const useStudio = !forceRaw && g.ai_status === 'succeeded' && g.cover_mode === 'ai_studio';
-    const studioSrc = useStudio ? this.repo.getCachedImage(g.studioImageId) : null;
-    const rawSrc = this.repo.getCachedImage(g.originalImageId);
+    const targetImgId = (useStudio ? g.studioImageId : null) || g.originalImageId;
 
-    if (studioSrc) {
-      const isPngCutout = studioSrc.startsWith('data:image/png');
-      return `<img class="garment-photo ${isPngCutout ? 'studio-cutout' : ''}" src="${studioSrc}" alt="${escapeHtml(getDisplayName(g))}" />`;
-    }
-    if (rawSrc) {
-      return `<img class="garment-photo" src="${rawSrc}" alt="${escapeHtml(getDisplayName(g))}" />`;
+    if (targetImgId) {
+      const cached = this.repo.getThumbCached(targetImgId);
+      if (cached) {
+        const isPngCutout = useStudio && cached.startsWith('data:image/png');
+        return `<img class="garment-photo ${isPngCutout ? 'studio-cutout' : ''}" src="${escapeHtml(cached)}" alt="${escapeHtml(getDisplayName(g))}" />`;
+      }
+      return `<img class="garment-photo lazy-loading" data-lazy-img="${escapeHtml(targetImgId)}" data-lazy-thumb="1" data-lazy-studio="${useStudio ? '1' : '0'}" alt="${escapeHtml(getDisplayName(g))}" />`;
     }
     return buildGarmentSvg(g.svgKey || 'trench', !useStudio);
   }
@@ -618,7 +669,7 @@ export class ArmoirMobileApp {
           : '';
 
         return `
-          <button type="button" class="garment-card" data-open-detail="${g.id}">
+          <button type="button" class="garment-card" data-open-detail="${escapeHtml(g.id)}">
             <div class="card-canvas">
               ${this.renderGarmentVisual(g, false)}
               <span class="card-seq-tag mono">${formatSeq(g.seq_no)}</span>
@@ -636,6 +687,7 @@ export class ArmoirMobileApp {
           </button>`;
       })
       .join('');
+    this.hydrateLazyImages(grid);
   }
 
   // =========================================================================
@@ -681,17 +733,18 @@ export class ArmoirMobileApp {
                  </div>`
               : '';
 
+          const safeZid = escapeHtml(z.id);
           const editBar = isEditMode
             ? `<div class="bp-mod-edit-bar">
-                ${idx > 0 ? `<button type="button" class="bp-mod-act" data-mod-up="${z.id}">↑</button>` : ''}
-                ${idx < colZones.length - 1 ? `<button type="button" class="bp-mod-act" data-mod-down="${z.id}">↓</button>` : ''}
-                <button type="button" class="bp-mod-act" data-mod-rename="${z.id}">✎</button>
-                <button type="button" class="bp-mod-act danger" data-mod-del="${z.id}">×</button>
+                ${idx > 0 ? `<button type="button" class="bp-mod-act" data-mod-up="${safeZid}">↑</button>` : ''}
+                ${idx < colZones.length - 1 ? `<button type="button" class="bp-mod-act" data-mod-down="${safeZid}">↓</button>` : ''}
+                <button type="button" class="bp-mod-act" data-mod-rename="${safeZid}">✎</button>
+                <button type="button" class="bp-mod-act danger" data-mod-del="${safeZid}">×</button>
               </div>`
             : '';
 
           return `
-            <div class="bp-module ${modMeta.sizeClass} ${isTarget ? 'located-target' : ''} ${isDimmed ? 'located-dim' : ''}" data-bp-zone="${z.id}" role="button" tabindex="0">
+            <div class="bp-module ${modMeta.sizeClass} ${isTarget ? 'located-target' : ''} ${isDimmed ? 'located-dim' : ''}" data-bp-zone="${safeZid}" role="button" tabindex="0">
               <div class="bp-mod-top">
                 <span class="bp-mod-name">${escapeHtml(z.name)}</span>
                 <span class="bp-mod-count mono">${itemsInZone.length}</span>
@@ -722,7 +775,7 @@ export class ArmoirMobileApp {
     el('bp-space-pills').innerHTML = this.state.spaces
       .map(
         (sp) =>
-          `<button type="button" class="bp-space-pill ${sp.id === this.ui.bpSpaceId ? 'active' : ''}" data-bp-space="${sp.id}">${escapeHtml(sp.name)}</button>`
+          `<button type="button" class="bp-space-pill ${sp.id === this.ui.bpSpaceId ? 'active' : ''}" data-bp-space="${escapeHtml(sp.id)}">${escapeHtml(sp.name)}</button>`
       )
       .join('');
 
@@ -761,6 +814,7 @@ export class ArmoirMobileApp {
           this.ui.locateTarget = null;
           this.renderBlueprintView();
         });
+        this.hydrateLazyImages(banner);
       } else {
         banner.classList.add('hidden');
       }
@@ -807,75 +861,68 @@ export class ArmoirMobileApp {
     el('stat-total-value').textContent = `${ledger.hasMixedCurrencies ? '≈¥' : '¥'}${ledger.estimatedCnyTotal.toLocaleString()}`;
     el('stat-archived-count').textContent = String(ledger.archivedCount);
 
+    const avgPrice = ledger.activeCount > 0 ? Math.round(ledger.estimatedCnyTotal / ledger.activeCount) : 0;
+    const avgEl = document.getElementById('stat-avg-price');
+    if (avgEl) avgEl.textContent = `均价 ${ledger.hasMixedCurrencies ? '≈¥' : '¥'}${avgPrice.toLocaleString()}/件`;
+
+    const spaceSummaryEl = document.getElementById('stat-space-summary');
+    if (spaceSummaryEl) spaceSummaryEl.textContent = `${this.state.spaces.length}柜·${this.state.zones.length}区`;
+
     const now = new Date();
     el('ledger-date').textContent = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}`;
 
     const storage = this.repo.getStorageSummary();
     el('storage-usage-badge').textContent = `${storage.imageCount} 图 · ${storage.approxMB} MB`;
 
-    const catStats = CATEGORIES.filter((c) => c.key !== 'all')
-      .map((c) => ({ label: c.label, count: active.filter((g) => g.category_l1 === c.key).length }))
-      .filter((item) => item.count > 0);
-    const maxCat = Math.max(1, ...catStats.map((c) => c.count));
+    const dna = buildWardrobeColorDna(active);
+    const dnaBar = document.getElementById('wardrobe-color-dna');
+    if (dnaBar) dnaBar.innerHTML = dna.barHtml;
+    const dnaText = document.getElementById('wardrobe-color-dna-text');
+    if (dnaText) dnaText.textContent = dna.summaryText;
 
-    el('stat-category-bars').innerHTML =
-      catStats.length === 0
-        ? '<span class="muted-xs">暂无在柜单品</span>'
-        : catStats
-            .map(
-              (c) => `
-          <div class="stat-bar-row">
-            <span>${escapeHtml(c.label)}</span>
-            <div class="stat-bar-track"><div class="stat-bar-fill" style="width:${(c.count / maxCat) * 100}%"></div></div>
-            <span class="mono" style="text-align:right">${c.count}件</span>
-          </div>`
-            )
-            .join('');
+    const catStats = computeCategoryStats(active);
+    const catTypesEl = document.getElementById('stat-category-total-types');
+    if (catTypesEl) catTypesEl.textContent = `共 ${catStats.length} 类`;
 
-    el('stat-location-list').innerHTML = this.state.zones
-      .map((z) => ({
-        id: z.id,
-        label: getLocationLabel(this.state.spaces, this.state.zones, z.id),
-        count: active.filter((g) => g.location_id === z.id).length
-      }))
-      .map(
-        (item) => `
-        <button type="button" class="loc-stat-btn" data-jump-loc="${item.id}">
-          <span>${escapeHtml(item.label)}</span>
-          <span class="mono">${item.count} 件 →</span>
-        </button>`
-      )
-      .join('');
+    const donutEl = document.getElementById('stat-category-donut');
+    if (donutEl) donutEl.innerHTML = buildCategoryDonutHtml(catStats, active.length);
+    el('stat-category-bars').innerHTML = buildCategoryBarsHtml(catStats);
 
+    el('stat-location-list').innerHTML = buildSpatialGroupsHtml(this.state.spaces, this.state.zones, active);
+
+    this.updateBentoConsoleMeta();
     this.renderVisualStylesList();
   }
 
-  private renderVisualStylesList(): void {
-    el('visual-style-list').innerHTML = this.state.visualStyles
-      .map((st) => {
-        const isActive = st.id === this.state.activeStyleId;
-        const actions = st.is_builtin
-          ? `<span class="mono muted-xs">${isActive ? '使用中' : '精选'}</span>`
-          : `<button type="button" class="text-btn" data-edit-style="${st.id}">编辑</button>
-             <button type="button" class="text-btn danger-subtle" data-del-style="${st.id}">删除</button>`;
+  private updateBentoConsoleMeta(): void {
+    const bpMeta = document.getElementById('bento-blueprint-meta');
+    if (bpMeta) bpMeta.textContent = `${this.state.spaces.length} 柜 · ${this.state.zones.length} 分区`;
 
-        return `
-          <div class="style-card-item ${isActive ? 'active' : ''}">
-            <button type="button" class="style-card-main" data-apply-style="${st.id}">
-              <div class="style-swatches">
-                <span style="background:${escapeHtml(st.bg_paper)}"></span>
-                <span style="background:${escapeHtml(st.bg_card)}"></span>
-                <span style="background:${escapeHtml(st.accent_color)}"></span>
-              </div>
-              <div>
-                <div style="font-size:12px;font-weight:600;">${escapeHtml(st.name)}</div>
-                <div class="mono muted-xs" style="font-size:10px;">R${st.card_radius} · ${st.border_style === 'none' ? '无框' : st.border_style === 'dashed' ? '虚线' : '细线'}</div>
-              </div>
-            </button>
-            <div class="style-card-actions">${actions}</div>
-          </div>`;
-      })
-      .join('');
+    const activeStyle =
+      this.state.visualStyles.find((s) => s.id === this.state.activeStyleId) || BUILTIN_VISUAL_STYLES[0];
+    const styleMeta = document.getElementById('bento-style-meta');
+    if (styleMeta) styleMeta.textContent = `当前：${shortThemeLabel(activeStyle.name)}`;
+    const styleSwatches = document.getElementById('bento-style-swatches');
+    if (styleSwatches) {
+      styleSwatches.innerHTML = `
+        <span style="background:${sanitizeHexColor(activeStyle.bg_paper, '#FFFFFF')}"></span>
+        <span style="background:${sanitizeHexColor(activeStyle.bg_card, '#F4F6F8')}"></span>
+        <span style="background:${sanitizeHexColor(activeStyle.accent_color, '#23436B')}"></span>
+      `;
+    }
+
+    const hasCloud = Boolean(
+      (this.state.settings.cutoutEndpoint || '').trim() || (this.state.settings.visionEndpoint || '').trim()
+    );
+    const studioMeta = document.getElementById('bento-studio-meta');
+    if (studioMeta) studioMeta.textContent = hasCloud ? '云端代理已连' : '离线本地引擎';
+    const studioDot = document.getElementById('bento-studio-dot');
+    if (studioDot) studioDot.classList.toggle('is-cloud', hasCloud);
+  }
+
+  private renderVisualStylesList(): void {
+    el('visual-style-list').innerHTML = buildThemeWallHtml(this.state.visualStyles, this.state.activeStyleId);
+    this.updateBentoConsoleMeta();
   }
 
   private openStyleStudio(styleId: string | null): void {
@@ -958,40 +1005,11 @@ export class ArmoirMobileApp {
     if (!d) return;
     const stage = el('style-live-preview');
     const dark = isDarkHex(d.bg_paper);
-    const ink = dark ? '#F2F5F8' : '#12161B';
-    const muted = dark ? '#98A2B0' : '#6E7781';
     const line = dark ? '#2B333E' : '#E5E9EE';
-    const borderCss = d.border_style === 'none' ? 'none' : `1px ${d.border_style} ${line}`;
 
     stage.style.background = d.bg_paper;
     stage.style.borderColor = line;
-
-    const items = [
-      { seq: 'NO. 0001', name: '米杏色双排扣风衣', loc: '主卧 · 左挂区', price: '¥1680', svg: 'trench' },
-      { seq: 'NO. 0004', name: '赤陶色真丝衬衫', loc: '主卧 · 左挂区', price: '¥890', svg: 'shirt' }
-    ];
-
-    stage.innerHTML = items
-      .map(
-        (it) => `
-      <div class="mini-pv-card">
-        <div class="mini-pv-box" style="background:${escapeHtml(d.bg_card)};border:${borderCss};border-radius:${d.card_radius}px;">
-          ${buildGarmentSvg(it.svg, false)}
-          ${d.show_seq ? `<span class="mono" style="position:absolute;top:5px;left:5px;font-size:10px;color:${muted};background:${d.bg_paper};padding:1px 4px;border-radius:3px;">${it.seq}</span>` : ''}
-          <span class="mono" style="position:absolute;top:5px;right:5px;font-size:10px;color:${d.accent_color};border:1px solid ${line};background:${d.bg_paper};padding:1px 4px;border-radius:3px;">STUDIO</span>
-        </div>
-        <div style="padding-top:5px;color:${ink};font-size:11px;font-weight:500;">${it.name}</div>
-        ${
-          d.show_location || d.show_price
-            ? `<div style="display:flex;justify-content:space-between;font-size:10px;color:${muted};margin-top:1px;">
-                <span>${d.show_location ? it.loc : ''}</span>
-                <span class="mono" style="color:${d.accent_color};">${d.show_price ? it.price : ''}</span>
-              </div>`
-            : ''
-        }
-      </div>`
-      )
-      .join('');
+    stage.innerHTML = buildStyleLivePreviewHtml(d);
   }
 
   private saveStyleStudio(): void {
@@ -1014,20 +1032,15 @@ export class ArmoirMobileApp {
   }
 
   // =========================================================================
-  // CAPTURE & REAL ZERO-HALLUCINATION STUDIO PIPELINE
+  // CAPTURE -> DIRECT ENTRY FORM & ZERO-HALLUCINATION STUDIO PIPELINE
   // =========================================================================
   private openCaptureModal(): void {
     this.ui.captureQueue = [];
     this.ui.captureIndex = 0;
+    this.ui.isNewCaptureEntry = false;
     this.ui.captureAiStyle = this.state.settings.defaultStudioMode || 'true_cutout';
-    this.showCaptureStep('camera');
     this.renderCameraSamples();
     el('modal-capture').classList.remove('hidden');
-  }
-
-  private showCaptureStep(step: 'camera' | 'confirm'): void {
-    el('capture-step-camera').classList.toggle('hidden', step !== 'camera');
-    el('capture-step-confirm').classList.toggle('hidden', step !== 'confirm');
   }
 
   private renderCameraSamples(): void {
@@ -1035,7 +1048,7 @@ export class ArmoirMobileApp {
     el('vf-preview-subject').innerHTML = buildGarmentSvg(cur.svgKey, true);
     el('sample-shot-pills').innerHTML = DEMO_CAMERA_SAMPLES.map(
       (s) =>
-        `<button type="button" class="sample-pill ${s.id === cur.id ? 'active' : ''}" data-sample-id="${s.id}">${escapeHtml(s.label)}</button>`
+        `<button type="button" class="sample-pill ${s.id === cur.id ? 'active' : ''}" data-sample-id="${escapeHtml(s.id)}">${escapeHtml(s.label)}</button>`
     ).join('');
   }
 
@@ -1056,8 +1069,7 @@ export class ArmoirMobileApp {
         const compressed = await compressPhotoDataUrl(dataUrl);
         this.ui.captureQueue = [{ photoDataUrl: compressed, aiGuess: null }];
         this.ui.captureIndex = 0;
-        this.renderConfirmStep();
-        this.showCaptureStep('confirm');
+        this.openNewCaptureEntryModal();
       } catch {
         this.showToast('相机拍照已取消或未授权相机权限');
       }
@@ -1077,8 +1089,7 @@ export class ArmoirMobileApp {
         }
         this.ui.captureQueue = compressed;
         this.ui.captureIndex = 0;
-        this.renderConfirmStep();
-        this.showCaptureStep('confirm');
+        this.openNewCaptureEntryModal();
       } catch {
         this.showToast('未选择照片或未授权相册权限');
       }
@@ -1100,8 +1111,7 @@ export class ArmoirMobileApp {
     }
     this.ui.captureQueue = queue;
     this.ui.captureIndex = 0;
-    this.renderConfirmStep();
-    this.showCaptureStep('confirm');
+    this.openNewCaptureEntryModal();
   }
 
   private handleDemoSampleCapture(): void {
@@ -1110,45 +1120,26 @@ export class ArmoirMobileApp {
     this.ui.captureQueue = [{ svgKey: cur.svgKey, photoDataUrl: null, aiGuess: structuredClone(cur.aiGuess) }];
     this.ui.captureIndex = 0;
     window.setTimeout(() => {
-      this.renderConfirmStep();
-      this.showCaptureStep('confirm');
-    }, 150);
+      this.openNewCaptureEntryModal();
+    }, 140);
   }
 
-  private renderConfirmStep(): void {
+  /**
+   * Immediately jumps from Camera/Album straight into the Information Entry Screen (#modal-edit)
+   * with an unsaved in-memory draft (zero orphan data if cancelled) and live non-overwriting auto-prefill.
+   */
+  private openNewCaptureEntryModal(): void {
     const item = this.ui.captureQueue[this.ui.captureIndex];
     if (!item) return;
 
-    el('capture-queue-title').textContent = `确认入库 (${this.ui.captureIndex + 1}/${this.ui.captureQueue.length})`;
-    el('confirm-preview-box').innerHTML = item.photoDataUrl
-      ? `<img src="${item.photoDataUrl}" alt="实拍预览" />`
-      : buildGarmentSvg(item.svgKey || 'trench', true);
+    el('modal-capture').classList.add('hidden');
+    this.ui.isNewCaptureEntry = true;
+    this.ui.editingId = null;
 
-    el<HTMLInputElement>('toggle-ai-studio').checked = this.ui.captureAiEnabled;
-    el('capture-style-selector').classList.toggle('hidden', !this.ui.captureAiEnabled);
-    document.querySelectorAll<HTMLButtonElement>('#capture-style-selector .style-pill').forEach((b) => {
-      b.classList.toggle('active', b.dataset.style === this.ui.captureAiStyle);
-    });
-  }
-
-  private async commitCurrentCapture(mode: 'quick' | 'next' | 'edit'): Promise<void> {
-    const item = this.ui.captureQueue[this.ui.captureIndex];
-    if (!item) return;
-
-    const enableStudio = this.ui.captureAiEnabled;
-    const seqNo = this.state.nextSeq++;
-    const garmentId = `g_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
     const defaultZone = this.state.zones.find((z) => z.spaceId === this.ui.bpSpaceId) || this.state.zones[0];
-
-    let originalImageId: string | null = null;
-    if (item.photoDataUrl) {
-      originalImageId = `img_orig_${garmentId}`;
-      await this.repo.saveImage(originalImageId, item.photoDataUrl);
-    }
-
-    const newGarment: Garment = {
-      id: garmentId,
-      seq_no: seqNo,
+    this.ui.editingDraft = {
+      id: `draft_${Date.now()}`,
+      seq_no: this.state.nextSeq,
       name: '',
       category_l1: 'other',
       category_l2: '',
@@ -1165,83 +1156,155 @@ export class ArmoirMobileApp {
       notes: '',
       tags: [],
       svgKey: item.svgKey,
-      originalImageId,
+      originalImageId: null,
       studioImageId: null,
       hasOriginal: true,
-      ai_status: enableStudio ? 'generating' : 'unprocessed',
+      ai_status: this.ui.captureAiEnabled ? 'generating' : 'unprocessed',
       ai_style: this.ui.captureAiStyle,
-      cover_mode: enableStudio ? 'ai_studio' : 'original',
+      cover_mode: this.ui.captureAiEnabled ? 'ai_studio' : 'original',
       ai_prefilled_fields: [],
       manual_touched_fields: [],
       created_at: Date.now()
     };
 
-    this.state.garments.unshift(newGarment);
-    this.persist();
-    void triggerHaptic('success');
+    const total = this.ui.captureQueue.length;
+    const hasMore = this.ui.captureIndex < total - 1;
+    el('btn-cancel-edit').textContent = '← 重拍';
+    el('edit-modal-title').textContent =
+      total > 1 ? `录入单品信息 (${this.ui.captureIndex + 1}/${total})` : '录入单品信息';
+    el('btn-submit-edit').textContent = hasMore ? '存并录下一件' : '保存入库';
+    el('btn-save-new-primary').textContent = hasMore ? `保存并录下一件 (${this.ui.captureIndex + 2}/${total})` : '保存入库';
 
-    // Run real async studio pipeline & non-overwrite prefill
-    void this.runAsyncGarmentPipeline(garmentId, item.photoDataUrl, item.aiGuess, enableStudio, this.ui.captureAiStyle);
+    // Show & populate top captured photo + zero-hallucination studio toggle banner
+    el('edit-capture-banner').classList.remove('hidden');
+    el('edit-capture-footer').classList.remove('hidden');
+    el('edit-capture-thumb').innerHTML = item.photoDataUrl
+      ? `<img src="${item.photoDataUrl}" alt="刚拍摄的衣物" />`
+      : buildGarmentSvg(item.svgKey || 'trench', true);
 
-    if (this.ui.captureIndex < this.ui.captureQueue.length - 1) {
-      this.ui.captureIndex++;
-      this.renderConfirmStep();
-      this.showToast(`已入库 ${formatSeq(newGarment.seq_no)}，请确认下一张`);
-      return;
-    }
+    el<HTMLInputElement>('edit-toggle-studio').checked = this.ui.captureAiEnabled;
+    el('edit-studio-style-pills').classList.toggle('hidden', !this.ui.captureAiEnabled);
+    document.querySelectorAll<HTMLButtonElement>('#edit-studio-style-pills .style-pill').forEach((b) => {
+      b.classList.toggle('active', b.dataset.style === this.ui.captureAiStyle);
+    });
+    el('edit-prefill-text').textContent = '自动识别主色与季节中，随时可直接手填';
 
-    if (mode === 'next') {
-      this.showCaptureStep('camera');
-      this.showToast(`已保存 ${formatSeq(newGarment.seq_no)}，继续拍摄下一件`);
-      this.renderClosetGrid();
-      return;
-    }
+    this.populateEditFormInputs(this.ui.editingDraft);
+    el('modal-edit').classList.remove('hidden');
+    el('edit-form').scrollTop = 0;
 
-    el('modal-capture').classList.add('hidden');
-    this.ui.category = 'all';
-    this.ui.filter.locationId = '';
-    this.ui.filter.spaceId = this.ui.bpSpaceId || '';
-    this.ui.closetViewMode = 'gallery';
-    this.switchTab('closet');
+    // Kick off non-overwriting async prefill directly on the live entry draft
+    const token = ++this.captureDraftToken;
+    void this.prefillCaptureDraftAsync(token, item);
+  }
 
-    if (mode === 'edit') {
-      this.openEditModal(newGarment.id);
-    } else {
-      this.showToast(
-        enableStudio
-          ? `已入库 ${formatSeq(newGarment.seq_no)}，零幻觉棚拍处理中...`
-          : `已入库 ${formatSeq(newGarment.seq_no)}`
-      );
+  private async prefillCaptureDraftAsync(token: number, item: CaptureQueueItem): Promise<void> {
+    try {
+      const guess = item.photoDataUrl
+        ? await analyzeGarmentAutoPrefill(item.photoDataUrl, this.state.settings)
+        : item.aiGuess;
+
+      if (token !== this.captureDraftToken || !this.ui.isNewCaptureEntry || !this.ui.editingDraft) {
+        return;
+      }
+      if (guess) {
+        applyNonOverwritePrefill(this.ui.editingDraft, guess);
+        this.syncEditFormWithAsyncPrefill(this.ui.editingDraft);
+        el('edit-prefill-text').textContent = '已自动预填主色与参考项，绝不覆盖你的手动输入';
+      } else {
+        el('edit-prefill-text').textContent = '可按需填写吊牌信息，或留空直接保存入库';
+      }
+    } catch {
+      if (token === this.captureDraftToken && this.ui.isNewCaptureEntry) {
+        el('edit-prefill-text').textContent = '可按需填写吊牌信息，或留空直接保存入库';
+      }
     }
   }
 
-  private async runAsyncGarmentPipeline(
+  private async commitNewCaptureFromEntryForm(continueShooting: boolean): Promise<void> {
+    if (this.isSavingCapture) return;
+    const item = this.ui.captureQueue[this.ui.captureIndex];
+    const d = this.ui.editingDraft;
+    if (!item || !d) return;
+
+    this.isSavingCapture = true;
+    try {
+      const enableStudio = this.ui.captureAiEnabled;
+      const seqNo = this.state.nextSeq++;
+      const garmentId = `g_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+
+      let originalImageId: string | null = null;
+      if (item.photoDataUrl) {
+        originalImageId = `img_orig_${garmentId}`;
+        await this.repo.saveImage(originalImageId, item.photoDataUrl);
+      }
+
+      const formValues = this.readEditFormValues(d);
+      const newGarment: Garment = {
+        ...d,
+        ...formValues,
+        id: garmentId,
+        seq_no: seqNo,
+        svgKey: item.svgKey,
+        originalImageId,
+        studioImageId: null,
+        hasOriginal: true,
+        ai_status: enableStudio ? 'generating' : 'unprocessed',
+        ai_style: this.ui.captureAiStyle,
+        cover_mode: enableStudio ? 'ai_studio' : 'original',
+        created_at: Date.now()
+      };
+
+      this.state.garments.unshift(newGarment);
+      this.persist();
+      void triggerHaptic('success');
+
+      // Run zero-hallucination studio cutout & lighting in background
+      if (enableStudio) {
+        void this.runAsyncStudioOnlyPipeline(garmentId, item.photoDataUrl, this.ui.captureAiStyle);
+      }
+
+      // If batch-importing multiple album photos, advance directly to the next photo's entry form
+      if (!continueShooting && this.ui.captureIndex < this.ui.captureQueue.length - 1) {
+        this.ui.captureIndex++;
+        this.openNewCaptureEntryModal();
+        this.showToast(`已保存 ${formatSeq(newGarment.seq_no)}，继续录入下一张`);
+        return;
+      }
+
+      this.ui.isNewCaptureEntry = false;
+      this.ui.editingDraft = null;
+      el('modal-edit').classList.add('hidden');
+
+      if (continueShooting) {
+        this.openCaptureModal();
+        this.showToast(`已保存 ${formatSeq(newGarment.seq_no)}，请拍摄下一件`);
+        return;
+      }
+
+      // Navigate cleanly to the garment's closet gallery
+      const savedZone = this.state.zones.find((z) => z.id === newGarment.location_id);
+      if (savedZone) this.ui.bpSpaceId = savedZone.spaceId;
+      this.ui.category = 'all';
+      this.ui.filter.locationId = '';
+      this.ui.filter.spaceId = this.ui.bpSpaceId || '';
+      this.ui.closetViewMode = 'gallery';
+      this.switchTab('closet');
+      this.showToast(
+        enableStudio
+          ? `已入库 ${formatSeq(newGarment.seq_no)}，零幻觉棚拍后台处理中...`
+          : `已成功入库 ${formatSeq(newGarment.seq_no)}`
+      );
+    } finally {
+      this.isSavingCapture = false;
+    }
+  }
+
+  private async runAsyncStudioOnlyPipeline(
     garmentId: string,
     rawDataUrl: string | null,
-    demoGuess: AutoPrefillGuess | null,
-    enableStudio: boolean,
     styleMode: StudioStyleMode
   ): Promise<void> {
-    // 1) Auto-prefill (real color/vision analysis or demo guess), strictly non-overwriting
-    try {
-      const guess =
-        rawDataUrl
-          ? await analyzeGarmentAutoPrefill(rawDataUrl, this.state.settings)
-          : demoGuess;
-      if (guess) {
-        const target = this.state.garments.find((g) => g.id === garmentId);
-        if (target) {
-          applyNonOverwritePrefill(target, guess);
-          this.persist();
-          this.refreshLiveGarmentViews(garmentId, target);
-        }
-      }
-    } catch {
-      // ignore prefill failure cleanly
-    }
-
-    // 2) Zero-hallucination cutout & studio lighting
-    if (!enableStudio) return;
     try {
       let studioImageId: string | null = null;
       if (rawDataUrl) {
@@ -1249,8 +1312,7 @@ export class ArmoirMobileApp {
         studioImageId = `img_studio_${garmentId}`;
         await this.repo.saveImage(studioImageId, result.dataUrl);
       } else {
-        // Brief developing animation for demo vector sample
-        await new Promise((r) => window.setTimeout(r, 950));
+        await new Promise((r) => window.setTimeout(r, 900));
       }
 
       const target = this.state.garments.find((g) => g.id === garmentId);
@@ -1290,7 +1352,7 @@ export class ArmoirMobileApp {
     if (!g) return;
     this.ui.detailId = garmentId;
     this.ui.detailViewMode =
-      g.ai_status === 'succeeded' && g.hasOriginal ? 'compare' : g.cover_mode === 'ai_studio' ? 'ai' : 'original';
+      g.ai_status === 'succeeded' ? 'ai' : g.cover_mode === 'ai_studio' && !g.hasOriginal ? 'ai' : 'original';
     this.ui.comparePercent = 52;
     this.renderDetailModal();
     el('modal-detail').classList.remove('hidden');
@@ -1302,13 +1364,16 @@ export class ArmoirMobileApp {
   }
 
   private renderDetailImgNode(g: Garment, isRaw: boolean): string {
-    const src = isRaw
-      ? this.repo.getCachedImage(g.originalImageId)
-      : this.repo.getCachedImage(g.studioImageId) || this.repo.getCachedImage(g.originalImageId);
-
-    if (src) {
-      const isCutout = !isRaw && src.startsWith('data:image/png');
-      return `<img class="${isRaw ? 'raw-photo' : 'studio-photo'} ${isCutout ? 'studio-cutout' : ''}" src="${src}" alt="${escapeHtml(getDisplayName(g))}" />`;
+    const targetImgId = isRaw ? g.originalImageId : g.studioImageId || g.originalImageId;
+    if (targetImgId) {
+      const fullSrc = this.repo.getCachedImage(targetImgId);
+      if (fullSrc) {
+        const isCutout = !isRaw && fullSrc.startsWith('data:image/png');
+        return `<img class="${isRaw ? 'raw-photo' : 'studio-photo'} ${isCutout ? 'studio-cutout' : ''}" src="${escapeHtml(fullSrc)}" alt="${escapeHtml(getDisplayName(g))}" />`;
+      }
+      const previewThumb = this.repo.getThumbCached(targetImgId);
+      const isThumbCutout = Boolean(previewThumb && !isRaw && previewThumb.startsWith('data:image/png'));
+      return `<img class="${isRaw ? 'raw-photo' : 'studio-photo'} ${isThumbCutout ? 'studio-cutout' : ''} ${previewThumb ? '' : 'lazy-loading'}" ${previewThumb ? `src="${escapeHtml(previewThumb)}"` : ''} data-lazy-img="${escapeHtml(targetImgId)}" data-lazy-thumb="0" data-lazy-studio="${!isRaw ? '1' : '0'}" alt="${escapeHtml(getDisplayName(g))}" />`;
     }
     return buildGarmentSvg(g.svgKey || 'trench', isRaw);
   }
@@ -1341,6 +1406,8 @@ export class ArmoirMobileApp {
       `;
       this.bindCompareSliderDrag();
     }
+
+    this.hydrateLazyImages(box);
 
     document.querySelectorAll<HTMLButtonElement>('#detail-view-switch .seg-btn').forEach((btn) => {
       const m = btn.dataset.mode;
@@ -1470,12 +1537,14 @@ export class ArmoirMobileApp {
   }
 
   private async cycleRestyleDetail(garmentId: string): Promise<void> {
+    if (this.restylingGarmentIds.has(garmentId)) return;
     const g = this.state.garments.find((item) => item.id === garmentId);
     if (!g) return;
     if (!g.hasOriginal && !g.svgKey) {
       this.showToast('已删除实拍原图，无法基于原图重新计算棚拍效果');
       return;
     }
+    this.restylingGarmentIds.add(garmentId);
     const order: StudioStyleMode[] = ['true_cutout', 'studio_light', 'flat_lay'];
     const nextStyle =
       g.ai_status === 'succeeded'
@@ -1490,8 +1559,8 @@ export class ArmoirMobileApp {
     this.renderDetailModal();
     this.showToast(`正在以「${STUDIO_MODES[nextStyle].label}」重新处理...`);
 
-    const rawSrc = this.repo.getCachedImage(g.originalImageId);
     try {
+      const rawSrc = await this.repo.resolveImage(g.originalImageId, false);
       if (rawSrc) {
         const res = await processStudioImage(rawSrc, nextStyle, this.state.settings);
         const studioId = g.studioImageId || `img_studio_${g.id}`;
@@ -1504,7 +1573,7 @@ export class ArmoirMobileApp {
       this.persist();
       this.renderClosetGrid();
       if (this.ui.detailId === garmentId) {
-        this.ui.detailViewMode = g.hasOriginal ? 'compare' : 'ai';
+        this.ui.detailViewMode = 'ai';
         this.renderDetailModal();
       }
       this.showToast(`已切换为「${STUDIO_MODES[nextStyle].label}」`);
@@ -1513,6 +1582,8 @@ export class ArmoirMobileApp {
       this.persist();
       this.renderDetailModal();
       this.showToast('处理失败，已保留原图');
+    } finally {
+      this.restylingGarmentIds.delete(garmentId);
     }
   }
 
@@ -1537,33 +1608,80 @@ export class ArmoirMobileApp {
   }
 
   // =========================================================================
-  // EDIT HANGTAG MODAL
+  // EDIT HANGTAG MODAL (Unified with New-Capture Entry Mode)
   // =========================================================================
   private openEditModal(garmentId: string): void {
     const g = this.state.garments.find((item) => item.id === garmentId);
     if (!g) return;
+    this.ui.isNewCaptureEntry = false;
     this.ui.editingId = garmentId;
     this.ui.editingDraft = structuredClone(g);
     this.ui.editingDraft.manual_touched_fields = this.ui.editingDraft.manual_touched_fields || [];
 
+    el('btn-cancel-edit').textContent = '取消';
     el('edit-modal-title').textContent = `${formatSeq(g.seq_no)} · 编辑吊牌`;
-    el<HTMLInputElement>('f-name').value = this.ui.editingDraft.name || '';
-    el<HTMLInputElement>('f-cat2').value = this.ui.editingDraft.category_l2 || '';
-    el<HTMLInputElement>('f-size').value = this.ui.editingDraft.size || '';
-    el<HTMLInputElement>('f-purchased-at').value = this.ui.editingDraft.purchased_at || '';
-    el<HTMLInputElement>('f-price').value = this.ui.editingDraft.price != null ? String(this.ui.editingDraft.price) : '';
-    el<HTMLSelectElement>('f-currency').value = this.ui.editingDraft.currency || 'CNY';
-    el<HTMLInputElement>('f-purchase-location').value = this.ui.editingDraft.purchase_location || '';
-    el<HTMLInputElement>('f-brand').value = this.ui.editingDraft.brand || '';
-    el<HTMLTextAreaElement>('f-notes').value = this.ui.editingDraft.notes || '';
-    el<HTMLInputElement>('f-tags').value = (this.ui.editingDraft.tags || []).join(' ');
+    el('btn-submit-edit').textContent = '保存';
+    el('edit-capture-banner').classList.add('hidden');
+    el('edit-capture-footer').classList.add('hidden');
+
+    this.populateEditFormInputs(this.ui.editingDraft);
+    el('modal-edit').classList.remove('hidden');
+  }
+
+  private populateEditFormInputs(draft: Garment): void {
+    el<HTMLInputElement>('f-name').value = draft.name || '';
+    el<HTMLInputElement>('f-cat2').value = draft.category_l2 || '';
+    el<HTMLInputElement>('f-size').value = draft.size || '';
+    el<HTMLInputElement>('f-purchased-at').value = draft.purchased_at || '';
+    el<HTMLInputElement>('f-price').value = draft.price != null ? String(draft.price) : '';
+    el<HTMLSelectElement>('f-currency').value = draft.currency || 'CNY';
+    el<HTMLInputElement>('f-purchase-location').value = draft.purchase_location || '';
+    el<HTMLInputElement>('f-brand').value = draft.brand || '';
+    el<HTMLTextAreaElement>('f-notes').value = draft.notes || '';
+    el<HTMLInputElement>('f-tags').value = (draft.tags || []).join(' ');
 
     this.renderEditFormPills();
-    this.renderEditLocationSelects(this.ui.editingDraft.location_id);
+    this.renderEditLocationSelects(draft.location_id);
     this.renderPurchaseLocSuggestions();
     this.updateAiBadgesInEditForm();
+  }
 
-    el('modal-edit').classList.remove('hidden');
+  private readEditFormValues(d: Garment) {
+    const priceStr = el<HTMLInputElement>('f-price').value.trim();
+    const rawTags = el<HTMLInputElement>('f-tags').value.trim();
+    const tags = rawTags
+      ? rawTags
+          .split(/[\s,，]+/)
+          .map((t) => (t.startsWith('#') ? t : `#${t}`))
+          .filter((t) => t.length > 1)
+          .slice(0, 8)
+      : [];
+
+    let parsedPrice: number | null = null;
+    if (priceStr !== '') {
+      const num = Number(priceStr);
+      parsedPrice = Number.isFinite(num) ? Math.max(0, num) : null;
+    }
+
+    return {
+      name: el<HTMLInputElement>('f-name').value.trim(),
+      category_l1: d.category_l1,
+      category_l2: el<HTMLInputElement>('f-cat2').value.trim(),
+      size: el<HTMLInputElement>('f-size').value.trim(),
+      color_code: d.color_code,
+      seasons: d.seasons || [],
+      purchased_at: el<HTMLInputElement>('f-purchased-at').value.trim(),
+      price: parsedPrice,
+      currency: el<HTMLSelectElement>('f-currency').value as CurrencyCode,
+      purchase_location: el<HTMLInputElement>('f-purchase-location').value.trim(),
+      brand: el<HTMLInputElement>('f-brand').value.trim(),
+      location_id: el<HTMLSelectElement>('f-loc-zone').value,
+      status: d.status,
+      notes: el<HTMLTextAreaElement>('f-notes').value.trim(),
+      tags,
+      ai_prefilled_fields: d.ai_prefilled_fields || [],
+      manual_touched_fields: d.manual_touched_fields || []
+    };
   }
 
   private markFieldTouched(field: PrefillFieldKey): void {
@@ -1585,16 +1703,18 @@ export class ArmoirMobileApp {
     const d = this.ui.editingDraft;
     if (!d) return;
     const touched = new Set<PrefillFieldKey>(d.manual_touched_fields || []);
-    if (!touched.has('name') && !d.name && liveGarment.name) {
+    const nameInput = el<HTMLInputElement>('f-name');
+    const cat2Input = el<HTMLInputElement>('f-cat2');
+    if (!touched.has('name') && !nameInput.value.trim() && liveGarment.name) {
       d.name = liveGarment.name;
-      el<HTMLInputElement>('f-name').value = d.name;
+      nameInput.value = d.name;
     }
     if (!touched.has('category_l1') && d.category_l1 === 'other' && liveGarment.category_l1) {
       d.category_l1 = liveGarment.category_l1;
     }
-    if (!touched.has('category_l2') && !d.category_l2 && liveGarment.category_l2) {
+    if (!touched.has('category_l2') && !cat2Input.value.trim() && liveGarment.category_l2) {
       d.category_l2 = liveGarment.category_l2;
-      el<HTMLInputElement>('f-cat2').value = d.category_l2;
+      cat2Input.value = d.category_l2;
     }
     if (!touched.has('color_code') && !d.color_code && liveGarment.color_code) {
       d.color_code = liveGarment.color_code;
@@ -1649,7 +1769,7 @@ export class ArmoirMobileApp {
     spaceSel.innerHTML =
       `<option value="">未选择空间</option>` +
       this.state.spaces
-        .map((s) => `<option value="${s.id}" ${s.id === activeSpaceId ? 'selected' : ''}>${escapeHtml(s.name)}</option>`)
+        .map((s) => `<option value="${escapeHtml(s.id)}" ${s.id === activeSpaceId ? 'selected' : ''}>${escapeHtml(s.name)}</option>`)
         .join('');
 
     const fillZones = (spaceId: string, zoneIdToPick: string) => {
@@ -1657,7 +1777,7 @@ export class ArmoirMobileApp {
       zoneSel.innerHTML =
         `<option value="">未选分区</option>` +
         list
-          .map((z) => `<option value="${z.id}" ${z.id === zoneIdToPick ? 'selected' : ''}>${escapeHtml(z.name)}</option>`)
+          .map((z) => `<option value="${escapeHtml(z.id)}" ${z.id === zoneIdToPick ? 'selected' : ''}>${escapeHtml(z.name)}</option>`)
           .join('');
     };
 
@@ -1680,39 +1800,15 @@ export class ArmoirMobileApp {
   }
 
   private saveEditModal(): void {
+    if (this.ui.isNewCaptureEntry) {
+      void this.commitNewCaptureFromEntryForm(false);
+      return;
+    }
     const d = this.ui.editingDraft;
     const target = this.state.garments.find((g) => g.id === this.ui.editingId);
     if (!d || !target) return;
 
-    const priceStr = el<HTMLInputElement>('f-price').value.trim();
-    const rawTags = el<HTMLInputElement>('f-tags').value.trim();
-    const tags = rawTags
-      ? rawTags
-          .split(/[\s,，]+/)
-          .map((t) => (t.startsWith('#') ? t : `#${t}`))
-          .filter((t) => t.length > 1)
-          .slice(0, 8)
-      : [];
-
-    Object.assign(target, {
-      name: el<HTMLInputElement>('f-name').value.trim(),
-      category_l1: d.category_l1,
-      category_l2: el<HTMLInputElement>('f-cat2').value.trim(),
-      size: el<HTMLInputElement>('f-size').value.trim(),
-      color_code: d.color_code,
-      seasons: d.seasons || [],
-      purchased_at: el<HTMLInputElement>('f-purchased-at').value.trim(),
-      price: priceStr === '' ? null : Math.max(0, Number(priceStr)),
-      currency: el<HTMLSelectElement>('f-currency').value as CurrencyCode,
-      purchase_location: el<HTMLInputElement>('f-purchase-location').value.trim(),
-      brand: el<HTMLInputElement>('f-brand').value.trim(),
-      location_id: el<HTMLSelectElement>('f-loc-zone').value,
-      status: d.status,
-      notes: el<HTMLTextAreaElement>('f-notes').value.trim(),
-      tags,
-      ai_prefilled_fields: d.ai_prefilled_fields || [],
-      manual_touched_fields: d.manual_touched_fields || []
-    });
+    Object.assign(target, this.readEditFormValues(d));
 
     this.persist();
     el('modal-edit').classList.add('hidden');
@@ -1741,7 +1837,7 @@ export class ArmoirMobileApp {
       this.state.zones
         .map(
           (z) =>
-            `<option value="${z.id}" ${f.locationId === z.id ? 'selected' : ''}>${escapeHtml(getLocationLabel(this.state.spaces, this.state.zones, z.id))}</option>`
+            `<option value="${escapeHtml(z.id)}" ${f.locationId === z.id ? 'selected' : ''}>${escapeHtml(getLocationLabel(this.state.spaces, this.state.zones, z.id))}</option>`
         )
         .join('');
 
@@ -1784,7 +1880,7 @@ export class ArmoirMobileApp {
       this.state.zones
         .map(
           (z) =>
-            `<button type="button" class="quick-loc-item ${g.location_id === z.id ? 'active' : ''}" data-pick-zone="${z.id}"><span>${escapeHtml(getLocationLabel(this.state.spaces, this.state.zones, z.id))}</span><span>${g.location_id === z.id ? '✓' : ''}</span></button>`
+            `<button type="button" class="quick-loc-item ${g.location_id === z.id ? 'active' : ''}" data-pick-zone="${escapeHtml(z.id)}"><span>${escapeHtml(getLocationLabel(this.state.spaces, this.state.zones, z.id))}</span><span>${g.location_id === z.id ? '✓' : ''}</span></button>`
         )
         .join('');
     el('modal-quick-location').classList.remove('hidden');
@@ -1861,7 +1957,20 @@ export class ArmoirMobileApp {
     el<HTMLInputElement>('api-cutout-key').value = s.cutoutApiKey || '';
     el<HTMLInputElement>('api-vision-url').value = s.visionEndpoint || '';
     el<HTMLInputElement>('api-vision-key').value = s.visionApiKey || '';
+    this.syncApiModalEngineBanner();
     el('modal-api-settings').classList.remove('hidden');
+  }
+
+  private syncApiModalEngineBanner(): void {
+    const hasCloud = Boolean(
+      el<HTMLInputElement>('api-cutout-url').value.trim() || el<HTMLInputElement>('api-vision-url').value.trim()
+    );
+    const pill = document.getElementById('api-engine-status-pill');
+    if (pill) {
+      pill.textContent = hasCloud ? '当前：云端高精度接口已配置' : '当前：离线零幻觉本地引擎';
+    }
+    const dot = document.getElementById('api-engine-status-dot');
+    if (dot) dot.classList.toggle('is-cloud', hasCloud);
   }
 
   private switchTab(tab: 'closet' | 'profile'): void {
@@ -2218,8 +2327,19 @@ export class ArmoirMobileApp {
       this.showToast(`已添加「${name}」`);
     });
 
-    // Profile, Backup, API Settings & Visual Style Studio
+    // Profile, Backup, Advanced Settings, API Settings & Visual Style Studio
+    const advancedModal = document.getElementById('modal-advanced-settings');
+    const closeAdvancedModal = () => advancedModal?.classList.add('hidden');
+    document.getElementById('btn-open-advanced-settings')?.addEventListener('click', () => {
+      advancedModal?.classList.remove('hidden');
+    });
+    document.getElementById('btn-close-advanced-settings')?.addEventListener('click', closeAdvancedModal);
+    advancedModal?.addEventListener('click', (e) => {
+      if ((e.target as HTMLElement).id === 'modal-advanced-settings') closeAdvancedModal();
+    });
+
     el('btn-reset-demo').addEventListener('click', async () => {
+      closeAdvancedModal();
       const ok = await this.appConfirm(
         '重置本地数据',
         '将恢复为初始买手店示例衣橱、衣柜格局与建筑冷白主题（本地导入照片也会清除），确认继续？',
@@ -2243,12 +2363,51 @@ export class ArmoirMobileApp {
       this.showToast('已重置为初始数据');
     });
 
+    // Hero KPI Slots & Category Telemetry Jumps
+    document.getElementById('btn-hero-active')?.addEventListener('click', () => {
+      this.ui.category = 'all';
+      this.ui.filter.spaceId = '';
+      this.ui.filter.locationId = '';
+      this.ui.filter.status = 'active_only';
+      this.ui.closetViewMode = 'gallery';
+      this.switchTab('closet');
+    });
+    document.getElementById('btn-hero-archived')?.addEventListener('click', () => {
+      this.ui.category = 'all';
+      this.ui.filter.spaceId = '';
+      this.ui.filter.locationId = '';
+      this.ui.filter.status = 'archived';
+      this.ui.closetViewMode = 'gallery';
+      this.switchTab('closet');
+    });
+    document.getElementById('btn-hero-spaces')?.addEventListener('click', () => {
+      this.ui.closetViewMode = 'blueprint';
+      this.ui.bpEditMode = false;
+      this.switchTab('closet');
+    });
+    el('stat-category-bars').addEventListener('click', (e) => {
+      const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-jump-cat]');
+      if (!btn?.dataset.jumpCat) return;
+      this.ui.category = btn.dataset.jumpCat as CategoryKey;
+      this.ui.filter.spaceId = '';
+      this.ui.filter.locationId = '';
+      this.ui.filter.status = 'active_only';
+      this.ui.closetViewMode = 'gallery';
+      this.switchTab('closet');
+    });
+    document.getElementById('btn-view-blueprint-browse')?.addEventListener('click', () => {
+      this.ui.closetViewMode = 'blueprint';
+      this.ui.bpEditMode = false;
+      this.switchTab('closet');
+    });
+
     el('stat-location-list').addEventListener('click', (e) => {
       const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-jump-loc]');
       if (!btn?.dataset.jumpLoc) return;
       this.ui.category = 'all';
       this.ui.filter.spaceId = '';
       this.ui.filter.locationId = btn.dataset.jumpLoc;
+      this.ui.filter.status = 'active_only';
       this.ui.closetViewMode = 'gallery';
       this.switchTab('closet');
     });
@@ -2329,14 +2488,23 @@ export class ArmoirMobileApp {
     });
 
     // Studio API Settings Modal
-    el('btn-open-api-settings').addEventListener('click', () => this.openApiSettingsModal());
+    el('btn-open-api-settings').addEventListener('click', () => {
+      closeAdvancedModal();
+      this.openApiSettingsModal();
+    });
     el('btn-close-api-settings').addEventListener('click', () => el('modal-api-settings').classList.add('hidden'));
+    el('modal-api-settings').addEventListener('click', (e) => {
+      if ((e.target as HTMLElement).id === 'modal-api-settings') el('modal-api-settings').classList.add('hidden');
+    });
+    el('api-cutout-url').addEventListener('input', () => this.syncApiModalEngineBanner());
+    el('api-vision-url').addEventListener('input', () => this.syncApiModalEngineBanner());
     el('btn-save-api-settings').addEventListener('click', () => {
       this.state.settings.cutoutEndpoint = el<HTMLInputElement>('api-cutout-url').value.trim();
       this.state.settings.cutoutApiKey = el<HTMLInputElement>('api-cutout-key').value.trim();
       this.state.settings.visionEndpoint = el<HTMLInputElement>('api-vision-url').value.trim();
       this.state.settings.visionApiKey = el<HTMLInputElement>('api-vision-key').value.trim();
       this.persist();
+      this.updateBentoConsoleMeta();
       el('modal-api-settings').classList.add('hidden');
       this.showToast('已保存棚拍与识图接口配置');
     });
@@ -2410,10 +2578,8 @@ export class ArmoirMobileApp {
       });
     });
 
-    // Capture Modal
+    // Capture Modal (Photo first -> jumps straight into Entry Form)
     el('btn-close-capture').addEventListener('click', () => el('modal-capture').classList.add('hidden'));
-    el('btn-close-capture-2').addEventListener('click', () => el('modal-capture').classList.add('hidden'));
-    el('btn-back-camera').addEventListener('click', () => this.showCaptureStep('camera'));
     el('btn-native-camera').addEventListener('click', () => void this.triggerRealCamera());
     el('btn-shutter').addEventListener('click', () => void this.triggerRealCamera());
     el('btn-pick-album').addEventListener('click', () => void this.triggerRealAlbumPicker());
@@ -2434,23 +2600,22 @@ export class ArmoirMobileApp {
       void this.handleWebFileInputs(input.files);
       input.value = '';
     });
-    el<HTMLInputElement>('toggle-ai-studio').addEventListener('change', (e) => {
+    el<HTMLInputElement>('edit-toggle-studio').addEventListener('change', (e) => {
       this.ui.captureAiEnabled = (e.target as HTMLInputElement).checked;
-      el('capture-style-selector').classList.toggle('hidden', !this.ui.captureAiEnabled);
+      el('edit-studio-style-pills').classList.toggle('hidden', !this.ui.captureAiEnabled);
     });
-    el('capture-style-selector').addEventListener('click', (e) => {
+    el('edit-studio-style-pills').addEventListener('click', (e) => {
       const pill = (e.target as HTMLElement).closest<HTMLElement>('[data-style]');
       if (!pill?.dataset.style) return;
       this.ui.captureAiStyle = pill.dataset.style as StudioStyleMode;
       this.state.settings.defaultStudioMode = this.ui.captureAiStyle;
       this.persist();
-      document.querySelectorAll<HTMLButtonElement>('#capture-style-selector .style-pill').forEach((b) => {
+      document.querySelectorAll<HTMLButtonElement>('#edit-studio-style-pills .style-pill').forEach((b) => {
         b.classList.toggle('active', b.dataset.style === this.ui.captureAiStyle);
       });
     });
-    el('btn-save-quick').addEventListener('click', () => void this.commitCurrentCapture('quick'));
-    el('btn-save-and-next').addEventListener('click', () => void this.commitCurrentCapture('next'));
-    el('btn-save-and-fill').addEventListener('click', () => void this.commitCurrentCapture('edit'));
+    el('btn-save-new-primary').addEventListener('click', () => void this.commitNewCaptureFromEntryForm(false));
+    el('btn-save-and-shoot-next').addEventListener('click', () => void this.commitNewCaptureFromEntryForm(true));
 
     // Detail Modal
     el('btn-close-detail').addEventListener('click', () => this.closeDetailModal());
@@ -2488,7 +2653,17 @@ export class ArmoirMobileApp {
       e.preventDefault();
       this.saveEditModal();
     });
-    el('btn-cancel-edit').addEventListener('click', () => el('modal-edit').classList.add('hidden'));
+    el('btn-cancel-edit').addEventListener('click', () => {
+      if (this.ui.isNewCaptureEntry) {
+        this.captureDraftToken++;
+        this.ui.isNewCaptureEntry = false;
+        this.ui.editingDraft = null;
+        el('modal-edit').classList.add('hidden');
+        this.openCaptureModal();
+      } else {
+        el('modal-edit').classList.add('hidden');
+      }
+    });
     el('btn-submit-edit').addEventListener('click', () => this.saveEditModal());
     el('f-name').addEventListener('input', () => this.markFieldTouched('name'));
     el('f-cat2').addEventListener('input', () => this.markFieldTouched('category_l2'));

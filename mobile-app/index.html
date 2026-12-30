@@ -195,94 +195,172 @@
             </div>
           </section>
 
-          <!-- VIEW 2: PROFILE, LEDGER, BACKUP & SETTINGS -->
+          <!-- VIEW 2: MINIMALIST 3-BLOCK PROFILE & ARCHIVE -->
           <section id="view-profile" class="tab-view" aria-label="我的">
-            <header class="top-bar profile-bar">
-              <div class="brand-lockup">
-                <h1 class="brand-title">ARCHIVE</h1>
-                <span class="brand-sub mono">PERSONAL INDEX</span>
+            <header class="top-bar profile-bar admin-top-bar">
+              <div class="admin-title-group">
+                <div class="admin-heading-row">
+                  <h1 class="admin-page-title">我的</h1>
+                  <span class="admin-heading-dot" aria-hidden="true">·</span>
+                  <span class="admin-heading-en mono">ARCHIVE</span>
+                </div>
               </div>
-              <button type="button" class="text-btn mono" id="btn-reset-demo">RESET</button>
+              <button type="button" class="icon-btn admin-gear-btn" id="btn-open-advanced-settings" title="高级设置" aria-label="高级设置">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="3"></circle>
+                  <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"></path>
+                </svg>
+              </button>
             </header>
 
-            <div class="profile-content">
-              <div class="pro-notice-card">
-                <div class="pro-notice-head">
-                  <span class="pro-pill mono">ARMOIR v1.0 · LOCAL-FIRST</span>
-                  <span class="mono muted-xs" id="storage-usage-badge">本机存储</span>
-                </div>
-                <p class="pro-notice-text">全部衣物档案与高清照片安全存储于本机 IndexedDB，离线秒开；默认启用零幻觉纯抠图与自动白平衡棚拍。</p>
-              </div>
+            <div class="profile-content admin-dashboard">
+              <!-- BLOCK 1: WARDROBE OVERVIEW (VAULT HERO + CATEGORY STRUCTURE) -->
+              <section class="profile-block" aria-label="衣柜概况">
+                <div class="vault-hero-card">
+                  <div class="vault-hero-inner">
+                    <div class="vault-top-row">
+                      <div class="vault-kicker-wrap">
+                        <span class="vault-kicker">总投入估算</span>
+                        <button type="button" class="help-circle-btn help-circle--hero help-circle--inline" data-help-key="asset_total" aria-label="查看「总投入是怎么算出来的？」说明" aria-haspopup="dialog" aria-expanded="false"><span aria-hidden="true">?</span></button>
+                      </div>
+                      <span class="vault-date-stamp mono" id="ledger-date">2026.12</span>
+                    </div>
 
-              <!-- Asset Summary Card -->
-              <div class="hangtag-panel">
-                <div class="panel-head">
-                  <span class="mono panel-kicker">WARDROBE LEDGER</span>
-                  <span class="mono panel-date" id="ledger-date">2026.12</span>
-                </div>
-                <div class="kpi-row">
-                  <div class="kpi-item">
-                    <span class="kpi-label">在柜单品</span>
-                    <strong class="kpi-value mono" id="stat-active-count">0</strong>
+                    <div class="vault-value-row">
+                      <strong class="vault-total-value mono" id="stat-total-value">¥0</strong>
+                      <span class="vault-avg-pill mono" id="stat-avg-price">均价 ¥0/件</span>
+                    </div>
+
+                    <!-- Wardrobe Color DNA Strip -->
+                    <div class="vault-dna-block" id="admin-color-dna">
+                      <div class="vault-dna-bar" id="wardrobe-color-dna" aria-label="衣橱色相基因带"></div>
+                      <div class="vault-dna-caption-row">
+                        <div class="vault-dna-meta">
+                          <span class="vault-dna-text" id="wardrobe-color-dna-text">色相基因 · 统计中</span>
+                        </div>
+                        <button type="button" class="help-circle-btn help-circle--hero help-circle--inline" data-help-key="color_dna" aria-label="查看「衣橱色相基因带」说明" aria-haspopup="dialog" aria-expanded="false"><span aria-hidden="true">?</span></button>
+                      </div>
+                    </div>
+
+                    <!-- 3 Clean Interactive Frosted Glass KPI Slots -->
+                    <div class="vault-kpi-grid">
+                      <div class="vault-kpi-slot">
+                        <button type="button" class="vault-kpi-trigger" id="btn-hero-active">
+                          <span class="vault-kpi-label">在柜单品</span>
+                          <strong class="vault-kpi-num mono" id="stat-active-count">0</strong>
+                        </button>
+                      </div>
+
+                      <div class="vault-kpi-slot">
+                        <button type="button" class="vault-kpi-trigger" id="btn-hero-archived">
+                          <span class="vault-kpi-label">已归档</span>
+                          <strong class="vault-kpi-num mono" id="stat-archived-count">0</strong>
+                        </button>
+                      </div>
+
+                      <div class="vault-kpi-slot">
+                        <button type="button" class="vault-kpi-trigger" id="btn-hero-spaces">
+                          <span class="vault-kpi-label">衣柜空间</span>
+                          <strong class="vault-kpi-num is-compact mono" id="stat-space-summary">2柜·6区</strong>
+                        </button>
+                      </div>
+                    </div>
                   </div>
-                  <div class="kpi-divider"></div>
-                  <div class="kpi-item">
-                    <span class="kpi-label">总投入估算</span>
-                    <strong class="kpi-value mono" id="stat-total-value">¥0</strong>
+                </div>
+
+                <div class="admin-section-card overview-cat-card">
+                  <div class="admin-sec-head">
+                    <div class="admin-sec-title-wrap">
+                      <h2 class="admin-sec-title">品类结构</h2>
+                    </div>
+                    <span class="admin-sec-pill mono" id="stat-category-total-types">共 0 类</span>
                   </div>
-                  <div class="kpi-divider"></div>
-                  <div class="kpi-item">
-                    <span class="kpi-label">已归档</span>
-                    <strong class="kpi-value mono" id="stat-archived-count">0</strong>
+                  <div class="category-telemetry-grid" id="admin-cat-donut">
+                    <div class="cat-donut-box" id="stat-category-donut" aria-hidden="true"></div>
+                    <div class="cat-bars-list" id="stat-category-bars"></div>
                   </div>
                 </div>
-              </div>
+              </section>
 
-              <!-- Category Distribution -->
-              <div class="hangtag-panel">
-                <div class="panel-head">
-                  <span class="mono panel-kicker">BY CATEGORY</span>
-                  <span class="mono muted-xs">品类分布</span>
-                </div>
-                <div class="stat-bars" id="stat-category-bars"></div>
-              </div>
-
-              <!-- Closet Blueprint Index -->
-              <div class="hangtag-panel">
-                <div class="panel-head">
-                  <span class="mono panel-kicker">CLOSET BLUEPRINT</span>
-                  <button type="button" class="text-btn accent-text" id="btn-open-locations">DIY 格局 →</button>
-                </div>
-                <p class="panel-hint">点击任意分区筛选衣物，或进入柜图自由拼装你的真实衣柜结构。</p>
-                <div class="location-stat-list" id="stat-location-list"></div>
-              </div>
-
-              <!-- Visual Style DIY Studio -->
-              <div class="hangtag-panel">
-                <div class="panel-head">
-                  <div style="display:flex;align-items:center;gap:6px;">
-                    <span class="mono panel-kicker">VISUAL STYLE STUDIO</span>
-                    <span class="pro-badge-xs mono">DIY</span>
+              <!-- BLOCK 2: SPACE BLUEPRINT & VISUAL SKIN -->
+              <section class="profile-block admin-section-card space-skin-card" aria-label="空间与视觉皮肤">
+                <div class="profile-sub-section">
+                  <div class="admin-sec-head">
+                    <div class="admin-sec-title-wrap">
+                      <h2 class="admin-sec-title">衣柜格局</h2>
+                      <button type="button" class="help-circle-btn help-circle--subtle help-circle--inline" data-help-key="bento_blueprint" aria-label="查看「衣柜格局 DIY」说明" aria-haspopup="dialog" aria-expanded="false"><span aria-hidden="true">?</span></button>
+                    </div>
+                    <button type="button" class="admin-sec-link" id="btn-view-blueprint-browse">查看柜图 ↗</button>
                   </div>
-                  <button type="button" class="text-btn accent-text" id="btn-open-style-studio">+ 自建样式</button>
-                </div>
-                <p class="panel-hint">自由定制画布、卡底、强调色、边框圆角与展示字段，深浅色自动适配状态栏。</p>
-                <div class="style-list-grid" id="visual-style-list"></div>
-              </div>
 
-              <!-- Local Data Backup & Optional Studio API -->
-              <div class="hangtag-panel">
-                <div class="panel-head">
-                  <span class="mono panel-kicker">DATA & STUDIO ENGINE</span>
-                  <button type="button" class="text-btn accent-text" id="btn-open-api-settings">棚拍接口配置</button>
+                  <button type="button" class="space-diy-banner" id="btn-open-locations">
+                    <span class="bento-icon-medallion" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3.5" y="3.5" width="17" height="17" rx="2.5"></rect>
+                        <line x1="12" y1="3.5" x2="12" y2="20.5"></line>
+                        <line x1="9.2" y1="10.5" x2="9.2" y2="13.5"></line>
+                        <line x1="14.8" y1="10.5" x2="14.8" y2="13.5"></line>
+                      </svg>
+                    </span>
+                    <div class="space-diy-copy">
+                      <span class="space-diy-title">实体衣柜格局 DIY</span>
+                      <span class="space-diy-meta mono" id="bento-blueprint-meta">2 柜 · 6 分区</span>
+                    </div>
+                    <span class="space-diy-arrow" aria-hidden="true">编辑 ›</span>
+                  </button>
+
+                  <div class="spatial-groups-wrap" id="stat-location-list"></div>
                 </div>
-                <p class="panel-hint">换机前可一键导出包含所有衣物数据与照片的本机备份包，也可随时导入恢复。</p>
-                <div class="backup-btn-row">
-                  <button type="button" class="btn-outline" id="btn-export-backup">导出完整备份</button>
-                  <label class="btn-outline backup-import-label" for="backup-file-input">导入备份恢复</label>
+
+                <div class="profile-inner-divider" aria-hidden="true"></div>
+
+                <div class="profile-sub-section">
+                  <div class="admin-sec-head">
+                    <div class="admin-sec-title-wrap">
+                      <h2 class="admin-sec-title">视觉画风</h2>
+                      <button type="button" class="help-circle-btn help-circle--subtle help-circle--inline" data-help-key="bento_style" aria-label="查看「视觉样式工坊」说明" aria-haspopup="dialog" aria-expanded="false"><span aria-hidden="true">?</span></button>
+                    </div>
+                    <button type="button" class="admin-sec-link" id="btn-open-style-studio">+ 样式工坊 →</button>
+                  </div>
+
+                  <div class="active-theme-strip">
+                    <div class="bento-theme-wheel is-compact" id="bento-style-swatches" aria-hidden="true">
+                      <span style="background: var(--bg-paper);"></span>
+                      <span style="background: var(--bg-card);"></span>
+                      <span style="background: var(--accent);"></span>
+                    </div>
+                    <span class="active-theme-label" id="admin-active-theme-name">
+                      <span id="bento-style-meta">当前：建筑冷白</span>
+                    </span>
+                  </div>
+
+                  <div class="style-wall-grid" id="visual-style-list"></div>
+                </div>
+              </section>
+
+              <!-- BLOCK 3: LOCAL DATA BACKUP -->
+              <section class="profile-block admin-section-card backup-block-card" aria-label="本机数据备份">
+                <div class="admin-sec-head">
+                  <div class="admin-sec-title-wrap">
+                    <h2 class="admin-sec-title">本机数据备份</h2>
+                    <button type="button" class="help-circle-btn help-circle--subtle help-circle--inline" data-help-key="bento_backup" aria-label="查看「完整备份导出与导入」说明" aria-haspopup="dialog" aria-expanded="false"><span aria-hidden="true">?</span></button>
+                  </div>
+                  <div class="admin-storage-pill mono">
+                    <span class="status-live-dot" aria-hidden="true"></span>
+                    <span id="storage-usage-badge">0 图 · 0 MB</span>
+                  </div>
+                </div>
+
+                <div class="backup-actions-grid">
+                  <button type="button" class="backup-action-btn is-primary" id="btn-export-backup">↓ 导出完整备份</button>
+                  <label class="backup-action-btn" for="backup-file-input">↑ 导入备份恢复</label>
                   <input type="file" id="backup-file-input" accept="application/json,.json" class="sr-only" />
                 </div>
-              </div>
+              </section>
+
+              <footer class="admin-colophon-minimal">
+                <span>ARMOIR 简橱 · 本机离线存储</span>
+              </footer>
             </div>
           </section>
         </main>
@@ -315,7 +393,7 @@
         </nav>
       </div><!-- /.app-body -->
 
-      <!-- MODAL 1: CAPTURE & QUICK ADD (Real Mobile Camera + Multi-Photo Album + Demo Shots) -->
+      <!-- MODAL 1: CAPTURE CAMERA (Takes photo first, then jumps directly to Entry Form) -->
       <div class="sheet-overlay hidden" id="modal-capture" aria-modal="true" role="dialog">
         <div class="sheet-full">
           <div class="capture-step" id="capture-step-camera">
@@ -333,7 +411,7 @@
                 <span class="vf-corner bl"></span>
                 <span class="vf-corner br"></span>
                 <div class="vf-subject" id="vf-preview-subject"></div>
-                <p class="vf-hint">点下方快门拍实景或调用系统相机，也可批量选相册（≤9 张）</p>
+                <p class="vf-hint">先拍下衣物或从相册选图（≤9 张），拍完直接进入信息录入</p>
               </div>
               <div class="sample-shot-switcher">
                 <span class="mono">快速样张体验（无相机环境可用）：</span>
@@ -363,50 +441,6 @@
                 </svg>
                 <span>用样张测试</span>
               </button>
-            </div>
-          </div>
-
-          <div class="capture-step hidden" id="capture-step-confirm">
-            <header class="sheet-header">
-              <button type="button" class="text-btn" id="btn-back-camera">← 重拍</button>
-              <span class="mono sheet-title" id="capture-queue-title">确认入库 (1/1)</span>
-              <button type="button" class="text-btn" id="btn-close-capture-2">关闭</button>
-            </header>
-
-            <div class="confirm-body">
-              <div class="confirm-preview-card">
-                <div class="preview-34" id="confirm-preview-box"></div>
-              </div>
-
-              <div class="studio-option-card">
-                <div class="studio-toggle-row">
-                  <div>
-                    <div class="option-title">零幻觉精准抠图 & 棚拍调光</div>
-                    <div class="option-sub">100% 忠于实物印花与版型，自动去偏色与杂乱底色</div>
-                  </div>
-                  <label class="switch">
-                    <input type="checkbox" id="toggle-ai-studio" checked />
-                    <span class="slider"></span>
-                  </label>
-                </div>
-
-                <div class="style-selector" id="capture-style-selector">
-                  <button type="button" class="style-pill active" data-style="true_cutout">纯净去背</button>
-                  <button type="button" class="style-pill" data-style="studio_light">棚拍柔光</button>
-                  <button type="button" class="style-pill" data-style="flat_lay">平铺精修</button>
-                </div>
-              </div>
-
-              <div class="prefill-notice">
-                <span class="ai-tag mono">AUTO-FILL</span>
-                <span>入库后将自动识别主色与季节（配远端识图接口可自动填品类名称），且绝不覆盖你的手动编辑。</span>
-              </div>
-            </div>
-
-            <div class="confirm-footer">
-              <button type="button" class="btn-outline" id="btn-save-and-fill">补充吊牌信息</button>
-              <button type="button" class="btn-outline" id="btn-save-and-next">存并拍下一件</button>
-              <button type="button" class="btn-primary" id="btn-save-quick">立即入库</button>
             </div>
           </div>
         </div>
@@ -448,7 +482,7 @@
         </div>
       </div>
 
-      <!-- MODAL 3: EDIT / SUPPLEMENT HANGTAG FORM -->
+      <!-- MODAL 3: GARMENT ENTRY (POST-CAPTURE) & EDIT HANGTAG FORM -->
       <div class="sheet-overlay hidden" id="modal-edit" aria-modal="true" role="dialog">
         <div class="sheet-full">
           <header class="sheet-header">
@@ -458,6 +492,32 @@
           </header>
 
           <form class="edit-form-body" id="edit-form">
+            <!-- Shown automatically right after taking a photo / selecting from album -->
+            <div class="edit-capture-banner hidden" id="edit-capture-banner">
+              <div class="edit-capture-thumb" id="edit-capture-thumb"></div>
+              <div class="edit-capture-controls">
+                <div class="edit-capture-head">
+                  <div class="edit-capture-title-row">
+                    <span class="option-title">零幻觉棚拍</span>
+                    <button type="button" class="help-circle-btn help-circle--inline help-circle--subtle" data-help-key="bento_studio_api" aria-label="查看「零幻觉棚拍与识图引擎」说明" aria-haspopup="dialog" aria-expanded="false"><span aria-hidden="true">?</span></button>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" id="edit-toggle-studio" checked />
+                    <span class="slider"></span>
+                  </label>
+                </div>
+                <div class="style-selector compact" id="edit-studio-style-pills">
+                  <button type="button" class="style-pill active" data-style="true_cutout">纯净去背</button>
+                  <button type="button" class="style-pill" data-style="studio_light">棚拍柔光</button>
+                  <button type="button" class="style-pill" data-style="flat_lay">平铺精修</button>
+                </div>
+                <div class="edit-prefill-status" id="edit-prefill-status">
+                  <span class="ai-tag mono">AUTO-FILL</span>
+                  <span id="edit-prefill-text">自动识别主色与季节中，随时可直接手填</span>
+                </div>
+              </div>
+            </div>
+
             <div class="form-group">
               <label for="f-name">
                 单品名称
@@ -564,6 +624,12 @@
               <input type="text" id="f-tags" placeholder="#通勤 #羊绒 #显瘦" />
             </div>
           </form>
+
+          <!-- Sticky Entry Actions Footer (Visible in New-Capture Entry Mode) -->
+          <div class="confirm-footer hidden" id="edit-capture-footer">
+            <button type="button" class="btn-outline" id="btn-save-and-shoot-next">保存并拍下一件</button>
+            <button type="button" class="btn-primary" id="btn-save-new-primary">保存入库</button>
+          </div>
         </div>
       </div>
 
@@ -663,62 +729,125 @@
         <div class="sheet-full">
           <header class="sheet-header">
             <button type="button" class="text-btn" id="btn-close-style-studio">取消</button>
-            <div style="display:flex;align-items:center;gap:6px;">
-              <span class="mono sheet-title" id="style-studio-title">视觉样式 DIY 工坊</span>
-              <span class="pro-badge-xs mono">DIY</span>
+            <div class="sheet-title-with-help">
+              <span class="sheet-title" id="style-studio-title">视觉样式工坊</span>
+              <button type="button" class="help-circle-btn help-circle--subtle help-circle--inline" data-help-key="bento_style" aria-label="查看「视觉样式工坊」说明" aria-haspopup="dialog" aria-expanded="false"><span aria-hidden="true">?</span></button>
             </div>
             <button type="button" class="text-btn accent-text strong" id="btn-save-style">保存并应用</button>
           </header>
           <div class="edit-form-body">
-            <div class="style-preview-stage" id="style-live-preview"></div>
-
-            <div class="form-group">
-              <label for="st-name">样式名称</label>
-              <input type="text" id="st-name" maxlength="18" placeholder="例如：我的极简冷白" />
+            <div class="studio-preview-shell">
+              <div class="style-preview-stage is-framed" id="style-live-preview"></div>
             </div>
 
-            <div class="form-group">
-              <label>画布底色 (Canvas)</label>
-              <div class="color-picker-row">
-                <div class="color-preset-row" id="st-paper-presets"></div>
-                <input type="color" id="st-bg-paper" class="color-native-pick" title="自定义画布颜色" />
-              </div>
-            </div>
-
-            <div class="form-group">
-              <label>单品卡底色 (Card Surface)</label>
-              <div class="color-picker-row">
-                <div class="color-preset-row" id="st-card-presets"></div>
-                <input type="color" id="st-bg-card" class="color-native-pick" title="自定义卡片底色" />
-              </div>
-            </div>
-
-            <div class="form-group">
-              <label>强调色 (Accent)</label>
-              <div class="color-picker-row">
-                <div class="color-preset-row" id="st-accent-presets"></div>
-                <input type="color" id="st-accent" class="color-native-pick" title="自定义强调色" />
-              </div>
-            </div>
-
-            <div class="form-row-2">
+            <div class="studio-control-card">
               <div class="form-group">
-                <label>卡片边框</label>
-                <div class="pill-select" id="st-border-pills"></div>
+                <label for="st-name">样式名称</label>
+                <input type="text" id="st-name" maxlength="18" placeholder="例如：我的极简冷白" />
               </div>
+
               <div class="form-group">
-                <label>卡片圆角</label>
-                <div class="pill-select" id="st-radius-pills"></div>
+                <div class="form-label-with-help">
+                  <label>画布底色</label>
+                  <button type="button" class="help-circle-btn help-circle--subtle help-circle--inline" data-help-key="studio_canvas" aria-label="查看「画布底色」说明" aria-haspopup="dialog" aria-expanded="false"><span aria-hidden="true">?</span></button>
+                </div>
+                <div class="color-picker-row">
+                  <div class="color-preset-row" id="st-paper-presets"></div>
+                  <input type="color" id="st-bg-paper" class="color-native-pick" title="自定义画布颜色" />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <div class="form-label-with-help">
+                  <label>单品卡底色</label>
+                  <button type="button" class="help-circle-btn help-circle--subtle help-circle--inline" data-help-key="studio_card" aria-label="查看「单品卡底色」说明" aria-haspopup="dialog" aria-expanded="false"><span aria-hidden="true">?</span></button>
+                </div>
+                <div class="color-picker-row">
+                  <div class="color-preset-row" id="st-card-presets"></div>
+                  <input type="color" id="st-bg-card" class="color-native-pick" title="自定义卡片底色" />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <div class="form-label-with-help">
+                  <label>主强调色</label>
+                  <button type="button" class="help-circle-btn help-circle--subtle help-circle--inline" data-help-key="studio_accent" aria-label="查看「主强调色」说明" aria-haspopup="dialog" aria-expanded="false"><span aria-hidden="true">?</span></button>
+                </div>
+                <div class="color-picker-row">
+                  <div class="color-preset-row" id="st-accent-presets"></div>
+                  <input type="color" id="st-accent" class="color-native-pick" title="自定义强调色" />
+                </div>
               </div>
             </div>
 
-            <div class="form-group">
-              <label>画廊卡片展示字段</label>
-              <div class="field-toggle-row">
-                <label class="chk-pill"><input type="checkbox" id="st-show-seq" /> <span>档案编号 (NO.)</span></label>
-                <label class="chk-pill"><input type="checkbox" id="st-show-price" /> <span>价格</span></label>
-                <label class="chk-pill"><input type="checkbox" id="st-show-loc" /> <span>衣橱位置</span></label>
+            <div class="studio-control-card">
+              <div class="form-label-with-help">
+                <span class="api-card-title">边框与圆角</span>
+                <button type="button" class="help-circle-btn help-circle--subtle help-circle--inline" data-help-key="studio_shape" aria-label="查看「卡片边框与圆角」说明" aria-haspopup="dialog" aria-expanded="false"><span aria-hidden="true">?</span></button>
               </div>
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label>卡片边框</label>
+                  <div class="pill-select" id="st-border-pills"></div>
+                </div>
+                <div class="form-group">
+                  <label>卡片圆角</label>
+                  <div class="pill-select" id="st-radius-pills"></div>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <div class="form-label-with-help">
+                  <label>画廊展示字段</label>
+                  <button type="button" class="help-circle-btn help-circle--subtle help-circle--inline" data-help-key="studio_fields" aria-label="查看「画廊卡片展示字段」说明" aria-haspopup="dialog" aria-expanded="false"><span aria-hidden="true">?</span></button>
+                </div>
+                <div class="field-toggle-row">
+                  <label class="chk-pill"><input type="checkbox" id="st-show-seq" /> <span>档案编号</span></label>
+                  <label class="chk-pill"><input type="checkbox" id="st-show-price" /> <span>价格</span></label>
+                  <label class="chk-pill"><input type="checkbox" id="st-show-loc" /> <span>衣橱位置</span></label>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL 8B: ADVANCED SETTINGS DRAWER (Studio Engine + Local Reset) -->
+      <div class="sheet-overlay hidden" id="modal-advanced-settings" aria-modal="true" role="dialog" aria-labelledby="advanced-settings-title">
+        <div class="sheet-bottom compact">
+          <header class="sheet-header">
+            <span class="mono muted-xs">SETTINGS</span>
+            <span class="sheet-title" id="advanced-settings-title">高级设置</span>
+            <button type="button" class="text-btn strong" id="btn-close-advanced-settings">关闭</button>
+          </header>
+          <div class="filter-body adv-settings-body">
+            <div class="adv-setting-item">
+              <button type="button" class="adv-setting-trigger" id="btn-open-api-settings">
+                <span class="bento-icon-medallion" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="8.5"></circle>
+                    <circle cx="12" cy="12" r="3"></circle>
+                    <path d="M12 3.5l2.5 5.5M19.4 7.7l-5.7 1.3M19.4 16.3l-4.4-4.3M12 20.5l-2.5-5.5M4.6 16.3l5.7-1.3M4.6 7.7l4.4 4.3"></path>
+                  </svg>
+                </span>
+                <div class="adv-item-text">
+                  <span class="adv-item-title">棚拍抠图与识图配置</span>
+                  <span class="adv-item-meta" id="admin-api-status">
+                    <span class="status-live-dot" id="bento-studio-dot" aria-hidden="true"></span>
+                    <span id="bento-studio-meta">离线本地引擎</span>
+                  </span>
+                </div>
+                <span class="adv-item-chevron" aria-hidden="true">›</span>
+              </button>
+              <button type="button" class="help-circle-btn help-circle--subtle adv-item-help" data-help-key="bento_studio_api" aria-label="查看「零幻觉棚拍与识图引擎」说明" aria-haspopup="dialog" aria-expanded="false"><span aria-hidden="true">?</span></button>
+            </div>
+
+            <div class="adv-reset-card" id="admin-reset-row">
+              <div class="adv-reset-copy">
+                <span class="adv-reset-title">重置本地数据</span>
+                <span class="adv-reset-desc">清空录入单品、本地照片与自建格局，恢复初始示例衣橱</span>
+              </div>
+              <button type="button" class="reset-pill-btn" id="btn-reset-demo">重置本地数据</button>
             </div>
           </div>
         </div>
@@ -729,26 +858,58 @@
         <div class="sheet-bottom">
           <header class="sheet-header">
             <button type="button" class="text-btn" id="btn-close-api-settings">取消</button>
-            <span class="mono sheet-title">棚拍抠图与识图配置</span>
+            <span class="sheet-title">棚拍抠图与识图配置</span>
             <button type="button" class="text-btn accent-text strong" id="btn-save-api-settings">保存</button>
           </header>
           <div class="filter-body">
-            <p class="panel-hint" style="margin-top:0;">留空即默认使用 100% 离线零幻觉本地引擎；若希望复杂杂乱卧室背景达到发丝级精准抠图，可填入自建 BiRefNet / Remove.bg 代理地址。</p>
-            <div class="form-group">
-              <label for="api-cutout-url">云端精准抠图接口 URL（选填）</label>
-              <input type="url" id="api-cutout-url" placeholder="https://api.remove.bg/v1.0/removebg 或自建代理" />
+            <div class="api-status-banner">
+              <div class="api-status-left">
+                <span class="status-live-dot" id="api-engine-status-dot" aria-hidden="true"></span>
+                <span id="api-engine-status-pill">当前：离线零幻觉本地引擎</span>
+              </div>
+              <button type="button" class="help-circle-btn help-circle--subtle help-circle--inline" data-help-key="api_engine_mode" aria-label="查看「本地离线 vs 云端接口」说明" aria-haspopup="dialog" aria-expanded="false"><span aria-hidden="true">?</span></button>
             </div>
-            <div class="form-group">
-              <label for="api-cutout-key">抠图接口 API Key（选填，仅存本机）</label>
-              <input type="password" id="api-cutout-key" placeholder="X-Api-Key / Bearer Token" />
+
+            <div class="api-config-card">
+              <div class="api-card-head">
+                <div class="form-label-with-help">
+                  <span class="api-card-title">云端精准抠图</span>
+                  <button type="button" class="help-circle-btn help-circle--subtle help-circle--inline" data-help-key="api_cutout" aria-label="查看「云端精准抠图接口」说明" aria-haspopup="dialog" aria-expanded="false"><span aria-hidden="true">?</span></button>
+                </div>
+                <span class="api-opt-badge">选填</span>
+              </div>
+              <div class="form-group">
+                <label for="api-cutout-url">抠图接口地址</label>
+                <input type="url" id="api-cutout-url" placeholder="留空则默认离线抠图" />
+              </div>
+              <div class="form-group">
+                <div class="form-label-with-help">
+                  <label for="api-cutout-key">访问密钥</label>
+                  <button type="button" class="help-circle-btn help-circle--subtle help-circle--inline" data-help-key="api_key_privacy" aria-label="查看「访问密钥安全吗？」说明" aria-haspopup="dialog" aria-expanded="false"><span aria-hidden="true">?</span></button>
+                </div>
+                <input type="password" id="api-cutout-key" placeholder="选填，仅存本机" />
+              </div>
             </div>
-            <div class="form-group">
-              <label for="api-vision-url">轻量化识图预填接口 URL（选填）</label>
-              <input type="url" id="api-vision-url" placeholder="POST 返回 {category_l1, color_code, seasons, name}" />
-            </div>
-            <div class="form-group">
-              <label for="api-vision-key">识图接口 API Key（选填，仅存本机）</label>
-              <input type="password" id="api-vision-key" placeholder="Bearer Token" />
+
+            <div class="api-config-card">
+              <div class="api-card-head">
+                <div class="form-label-with-help">
+                  <span class="api-card-title">自动识图预填</span>
+                  <button type="button" class="help-circle-btn help-circle--subtle help-circle--inline" data-help-key="api_vision" aria-label="查看「轻量化自动识图接口」说明" aria-haspopup="dialog" aria-expanded="false"><span aria-hidden="true">?</span></button>
+                </div>
+                <span class="api-opt-badge">选填</span>
+              </div>
+              <div class="form-group">
+                <label for="api-vision-url">识图接口地址</label>
+                <input type="url" id="api-vision-url" placeholder="留空则仅本地识色" />
+              </div>
+              <div class="form-group">
+                <div class="form-label-with-help">
+                  <label for="api-vision-key">访问密钥</label>
+                  <button type="button" class="help-circle-btn help-circle--subtle help-circle--inline" data-help-key="api_key_privacy" aria-label="查看「访问密钥安全吗？」说明" aria-haspopup="dialog" aria-expanded="false"><span aria-hidden="true">?</span></button>
+                </div>
+                <input type="password" id="api-vision-key" placeholder="选填，仅存本机" />
+              </div>
             </div>
           </div>
         </div>
